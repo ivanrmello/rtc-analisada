@@ -1,0 +1,30 @@
+{
+  "tiqueteSolicitacao": "48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4",
+  "ni": "12345678",
+  "niConsumidor": "12345678000114",
+  "geradoEm": "2026-08-27T19:03:44Z",
+  "apuracao": [
+    {
+      "dataArrecadacao": "2026-08-27",
+      "pagamentos": [
+        {
+          "numeroDARF": "20260827000000001",
+          "tipo": 1,
+          "composicao": [
+            {
+              "sequencial": 1,
+              "pa": "08/2026",
+              "vencimento": "2026-09-20",
+              "niFornecedor": "98765432000199",
+              "chaveDFE": "35260898765432000199550010000001231234567890",
+              "principal": 100.0,
+              "multa": 10.0,
+              "juros": 5.0,
+              "total": 115.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

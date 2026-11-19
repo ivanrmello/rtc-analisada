@@ -1,0 +1,19 @@
+{
+  "id": "exemplo-001",
+  "versao": "1.0.0",
+  "dhFatoGerador": "2026-11-19T10:00:00-03:00",
+  "municipio": 3550308,
+  "uf": "SP",
+  "tpDoc": 55,
+  "itens": [
+    {
+      "numero": 1,
+      "ncm": "84713012",
+      "cst": "000",
+      "cClassTrib": "000001",
+      "baseCalculo": 1000.00,
+      "quantidade": 1,
+      "unidade": "UN"
+    }
+  ]
+}

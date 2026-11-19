@@ -1,0 +1,46 @@
+{
+  "tiqueteSolicitacao": "48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4",
+  "ni": "00409834",
+  "niConsumidor": "20182807000131",
+  "geradoEm": "2026-08-19T21:08:32Z",
+  "apuracao": [
+    {
+      "pa": "06/2026",
+      "debitos": [
+        {
+          "origem": 0,
+          "documento": 55,
+          "chave": "36662749229766700825725366193706115810782882",
+          "emissao": "2026-06-03T04:53:58Z",
+          "registro": "2026-08-13T21:19:16.190202Z",
+          "atualizacao": "2026-08-13T21:19:16.190202Z",
+          "cbs": {
+            "excedente": 10,
+            "apurado": 70,
+            "inexigivel": 5,
+            "suspenso": 15,
+            "extinto": 10,
+            "saldoDevedor": 40
+          }
+        }
+      ]
+    },
+    {
+      "pa": "08/2026",
+      "debitos": [
+        {
+          "origem": 0,
+          "documento": 55,
+          "chave": "36662749229766700825725366193706115810782882",
+          "emissao": "2026-08-13T04:53:56Z",
+          "registro": "2026-08-14T12:40:16.763258Z",
+          "atualizacao": "2026-08-14T12:40:16.763258Z",
+          "cbs": {
+            "apurado": 40,
+            "saldoDevedor": 40
+          }
+        }
+      ]
+    }
+  ]
+}

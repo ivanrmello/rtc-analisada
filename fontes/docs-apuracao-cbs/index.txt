@@ -1,0 +1,20 @@
+
+
+  Documentação da apuração CBS
+
+API Apuração Assistida
+
+# Documentação da apuração CBS
+
+Guias de integração, consultas assíncronas e estruturas de retorno.
+
+	Regras Comuns de Solicitação e Retorno das APIs assíncronasFluxo comum, webhook, segurança e restrições
+	Consultar débitos em operações de consumo (CBS)Retorna os débitos de Contribuição sobre Bens e Serviços (CBS) incluídos ou atualizados entre a data consulta e a data da última consulta anterior
+	Consultar créditos em operações de consumo (CBS)Retorna os créditos de Contribuição sobre Bens e Serviços (CBS) incluídos ou atualizados entre a data consulta e a data da última consulta anterior
+	Consultar pagamentos de CBSRetorna as atualizações de pagamentos de CBS que extinguem os débitos do contribuinte, compreendendo os pagamentos do próprio contribuinte (PCONT) e os recolhimentos de seus adquirentes (RAD).
+	Consultar recolhimentos de CBSConsulta os recolhimentos de CBS realizados como adquirente (RAD), ou seja, pagamentos que extinguem débitos de fornecedores e apropriam créditos relativos às suas aquisições.
+	Consultar situação da solicitaçãoPermite consultar a situação do processamento da solicitação realizada por meio da API assíncrona
+	Gerar DARF para Recolhimento de CBS como AdquirenteGerar documento de arrecadação para recolhimento de CBS na condição de adquirente (RAD).
+	Gerar DARF para Pagamento de CBS como ContribuinteGerar DARF para pagamento de CBS como contribuinte (PCONT).
+	Dúvidas FrequentesDúvidas frequentes sobre as APIs da Apuração Assistida
+

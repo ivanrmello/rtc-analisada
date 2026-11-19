@@ -1,0 +1,15 @@
+{
+  "cdRetorno": "DARF_GERADO",
+  "darf": {
+    "chavePIX": "123e4567-e89b-12d3-a456-426614174000",
+    "codigoBarras": "85870000001512345678901234567890123456789012",
+    "linkDarfPDF": "https://api.receitafederal.gov.br/downloads/darf/abc123.pdf"
+  },
+  "informacoesPagamento": {
+    "dataMaximaPagamento": "2026-08-13",
+    "valorDarfPrincipal": 1500.75,
+    "valorDarfMulta": 25.1,
+    "valorDarfJuros": 10.25,
+    "valorDarfTotal": 1536.1
+  }
+}

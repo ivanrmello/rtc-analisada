@@ -1,0 +1,12 @@
+# Clones dos repositórios oficiais (baixe com fontes/baixar-fontes.ps1)
+fontes/github/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Segredos e dados gerados: NUNCA versionar
+.env
+.cache/
+cookbooks/saida/
