@@ -1,12 +1,12 @@
-# 6. Erros em português claro
+# 7. Erros em português claro
 
 Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no piloto** (com data).
 
-## 6.1 Carimbos HTTP (valem para tudo)
+## 7.1 Carimbos HTTP (valem para tudo)
 
 | Código | Quer dizer | O que fazer |
 |---|---|---|
-| **200 / 201** | Deu certo (201 = "pedido aberto") | — mas veja 6.3: na calculadora, um 200 pode ter itens com erro dentro |
+| **200 / 201** | Deu certo (201 = "pedido aberto") | — mas veja 7.3: na calculadora, um 200 pode ter itens com erro dentro |
 | **400** | **Pedido mal preenchido.** Campo faltando, data em formato errado, JSON quebrado | Confira o campo apontado na mensagem |
 | **401** | **"Não te reconheço"**: token vencido, inválido ou ausente; ou a credencial não representa aquele CNPJ (`NAO_AUTORIZADO: consumidor não autorizado para este NI`) | Gere um novo token (apague `.cache\token.json`); confira se o CNPJ é o da credencial |
 | **403** | **"Te reconheço, mas você não pode entrar aqui"**: token válido, sem permissão para esse serviço | Verifique a credencial/procuração no portal |
@@ -16,7 +16,7 @@ Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no 
 | **429** | **"Calma!"**: limite estourado (4 pedidos/dia por API, 2 tokens/hora) | Espere; a cota de pedidos zera à meia-noite |
 | **500** | **Problema do lado da Receita** | Tente mais tarde; se persistir, guarde o horário e o tíquete |
 
-## 6.2 Apuração Assistida da CBS
+## 7.2 Apuração Assistida da CBS
 
 | Onde aparece | Código | Significado |
 |---|---|---|
@@ -27,10 +27,10 @@ Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no 
 | download | `ARQUIVO_INDISPONIVEL` | ainda processando ou passou de 48 h |
 | DARF | `DFE_NAO_ENCONTRADO` | documento não encontrado ou não vinculado ao CNPJ |
 | DARF | `VALOR_PARCIAL_SUPERIOR_DFE` | o valor parcial passa do valor do documento |
-| DARF (RAD) | `CNPJ_NAO_ADQUIRENTE` | o seu CNPJ não é o comprador nessa nota |
+| DARF (RAD) | `CNPJ_NAO_ADQUIRENTE` | o seu CNPJ não é o comprador nessa nota ([capítulo 6](06-recolhimento-pelo-adquirente.md)) |
 | DARF | `DADOS_DE_ENTRADA_INVALIDOS` | veja a lista `dadosInvalidos` com os campos errados |
 
-## 6.3 Calculadoras: o erro "escondido" dentro do 200
+## 7.3 Calculadoras: o erro "escondido" dentro do 200
 
 Nos endpoints de **observabilidade** (usados na receita 06 e no Simples), a resposta vem **200 mesmo com itens errados**. Cada item traz um `estadoItem`:
 
@@ -57,7 +57,7 @@ https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/o
 
 > ⚠️ O link que vem dentro do erro (campo `type`) **não abre direto**, porque falta a porta ou o `/api`. Use os endereços acima.
 
-## 6.4 Erros do seu computador (não são da Receita)
+## 7.4 Erros do seu computador (não são da Receita)
 
 | Mensagem | Causa | Solução |
 |---|---|---|

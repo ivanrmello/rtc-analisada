@@ -28,7 +28,8 @@
 | [3. Calculadoras no seu computador](03-calculadoras-no-computador.md) | ter a calculadora rodando localmente (dados de cliente não saem da máquina) | 40–60 min | Java 21 |
 | [4. Credencial e token da Apuração Assistida](04-credencial-e-token.md) | gerar o `client_id`/`client_secret` e entender o token | 20 min + burocracia | nada |
 | [5. Primeira consulta de débitos de CBS](05-primeira-consulta-de-debitos.md) | baixar e ler o arquivo de débitos do cliente | 15 min + espera da Receita | Python |
-| [6. Erros em português claro](06-erros-em-portugues.md) | saber o que fazer quando der errado | consulta | — |
+| [6. Recolhimento pelo adquirente (RAD)](06-recolhimento-pelo-adquirente.md) | pagar a CBS da nota do fornecedor para garantir o crédito, e conferir que deu certo | 30 min | Python (para a receita 09) |
+| [7. Erros em português claro](07-erros-em-portugues.md) | saber o que fazer quando der errado | consulta | — |
 
 ## Regras de ouro
 

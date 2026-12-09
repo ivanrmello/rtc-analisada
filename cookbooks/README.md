@@ -31,6 +31,7 @@ Com `RTC_MODO=demo` no `.env` (o padrão), as receitas da Apuração Assistida *
 | 06 | [Cálculo em lote a partir de planilha](#06--cálculo-em-lote-a-partir-de-planilha) | Calculadora | ✅ contra o piloto público |
 | 07 | [Simples Nacional](#07--simples-nacional) | Calculadora local | ⚠️ escrita a partir do código e testes oficiais; não executada |
 | 08 | [DANFSe em lote](#08--danfse-em-lote) | Gerador local | ⚠️ escrita a partir do código; não executada |
+| 09 | [RAD: recolher a CBS como adquirente](#09--rad-recolher-a-cbs-como-adquirente) | Apuração | ✅ modo demo (08/12/2026) |
 
 > As receitas 02 a 05 **ainda não foram rodadas contra a API real** da Apuração Assistida, porque isso exige credencial de uma empresa. O formato do pedido de token é um `[GAP NA DOCUMENTAÇÃO]` (ver `rtc_client/apuracao.py`).
 
@@ -89,7 +90,7 @@ schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:00 /TN "Livro CBS" /TR
 - **Rodar:** `python receitas\05-gerar-darf-cbs\darf.py 08/2026` ou `... 08/2026 1500,75` (parcial).
 - **Segurança:** em modo real, exige que você **digite o período** para confirmar.
 - ⚠️ A documentação não diz se chamar duas vezes gera dois DARFs.
-- Para o **RAD** (recolhimento como adquirente, por nota de compra), use `apuracao.gerar_darf_rad(...)`. A doc é inconsistente sobre o CNPJ ter 8 ou 14 dígitos nesse endpoint.
+- Para o **RAD** (recolhimento como adquirente, por nota de compra), use a [receita 09](#09--rad-recolher-a-cbs-como-adquirente).
 
 ### 06 · Cálculo em lote a partir de planilha
 
@@ -117,3 +118,15 @@ schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:00 /TN "Livro CBS" /TR
 - **Endpoint:** `POST /api/danfse?stc=0&canhoto=true`, com o XML no corpo.
 - **Rodar:** `python receitas\08-danfse-em-lote\danfse_lote.py C:\pasta\com\xmls [stc] [canhoto]`
 - O repositório oficial **não traz XMLs de exemplo**; use XMLs reais da NFS-e nacional (a raiz precisa ser `<NFSe>`).
+
+### 09 · RAD: recolher a CBS como adquirente
+
+- **Problema:** "Quero pagar a CBS da nota do fornecedor para garantir meu crédito, sem pagar duas vezes."
+- **Antes de usar:** leia o [capítulo 6 do guia](../guia/06-recolhimento-pelo-adquirente.md). Combine com o fornecedor o desconto no preço.
+- **Três comandos, na ordem da rotina:**
+  - `python receitas\09-rad-recolhimento-adquirente\rad.py candidatas`: notas de compra com crédito ainda **a apropriar**. Usa o histórico da receita 04 se existir (não gasta cota); senão, gasta 1 pedido de créditos. Grava `saida\rad_candidatas.csv`.
+  - `python receitas\09-rad-recolhimento-adquirente\rad.py gerar CHAVE [valor_parcial]`: ⚠️ **gera um DARF real** para **uma** nota. Pede que você digite os 6 últimos dígitos da chave para confirmar. Guarda o DARF em `saida\rad\` e **se recusa a gerar outro para a mesma nota** (a doc não diz se pedir de novo duplica). Para forçar: `--forcar`.
+  - `python receitas\09-rad-recolhimento-adquirente\rad.py conferir`: gasta 1 pedido de recolhimentos, mostra os RAD já processados (com multa e juros, se houver) e quais DARFs gerados aqui ainda não aparecem. Grava `saida\rad_recolhimentos.csv`.
+- **Endpoints:** `POST /apuracao-cbs/v2/rad/{cnpj14}` com `[{"chaveDFE": "...", "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": ...}]`; `POST /recolhimentos/{cnpj8}`; `POST /creditos/{cnpj8}`.
+- **Escolhas desta receita** (por lacunas da documentação): uma nota por pedido, porque a doc não diz se várias notas viram um DARF ou vários; CNPJ de 14 dígitos, como pede a tabela, embora o exemplo oficial use 8.
+- Compartilha a pasta `saida\historico\` com a receita 04: o que uma consulta guarda, a outra aproveita.

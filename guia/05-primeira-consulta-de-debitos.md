@@ -81,4 +81,6 @@ Exemplo oficial (página de débitos, seção 7), uma NF-e de junho/2026:
 
 > ⚠️ **Se o ERP do cliente também consulta com a mesma credencial**, cada consulta "consome" a janela da outra: o escritório só recebe o que mudou depois da consulta do ERP. Combine com o cliente quem consulta, ou use credenciais separadas se o portal permitir. `[GAP NA DOCUMENTAÇÃO]`: a doc não trata desse caso.
 
-➡️ **Quando der erro:** [6. Erros em português claro](06-erros-em-portugues.md)
+➡️ **Próximo:** [6. Recolhimento pelo adquirente (RAD)](06-recolhimento-pelo-adquirente.md)
+
+➡️ **Quando der erro:** [7. Erros em português claro](07-erros-em-portugues.md)

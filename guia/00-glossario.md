@@ -15,7 +15,7 @@
 | **Assíncrono** | "Deixa aí que eu te aviso." O resultado não sai na hora; você volta depois para buscar. |
 | **Webhook** | "Me liga quando ficar pronto": um endereço seu que a Receita chama ao terminar. **Opcional**; dá para simplesmente perguntar de tempos em tempos. |
 | **`urlAssinada`** | Um **link de download temporário** (48 h) para o arquivo pronto. Quem tiver o link baixa o arquivo, por isso ele é tratado como segredo. |
-| **Status HTTP** | O "carimbo" na resposta: **200/201** = deu certo; **4xx** = algo no seu pedido; **5xx** = problema do lado da Receita. Tabela completa no [capítulo 6](06-erros-em-portugues.md). |
+| **Status HTTP** | O "carimbo" na resposta: **200/201** = deu certo; **4xx** = algo no seu pedido; **5xx** = problema do lado da Receita. Tabela completa no [capítulo 7](07-erros-em-portugues.md). |
 | **Swagger** | O **cardápio interativo** de uma API: lista todos os guichês e deixa você testar pelo navegador, clicando. |
 | **localhost** | "Este computador." `http://localhost:8080` = um programa rodando na sua própria máquina, na "porta" 8080. |
 | **`.env`** | Um arquivo-cofre na sua pasta onde ficam as senhas. Os programas leem dali, então você nunca escreve a senha dentro do código. |
@@ -28,6 +28,6 @@
 | `CST` | Código de situação tributária do IBS/CBS (3 dígitos) |
 | `pa` | Período de apuração (`MM/AAAA`) |
 | `ni`, `niConsumidor` | NI = número de inscrição (CPF/CNPJ). `ni` é o contribuinte consultado; `niConsumidor` é quem fez a consulta (o dono da credencial) |
-| `PCONT` / `RAD` | Pagamento pelo **cont**ribuinte / **R**ecolhimento pelo **ad**quirente (split payment / pagamento pelo comprador) |
+| `PCONT` / `RAD` | Pagamento pelo **cont**ribuinte (o fornecedor paga o período) / **R**ecolhimento pelo **ad**quirente (o comprador paga a CBS de uma nota de compra; [capítulo 6](06-recolhimento-pelo-adquirente.md)). O RAD **não** é o split payment, em que quem recolhe é o banco ou a maquininha |
 | `saldoDevedor` | O que ainda é cobrável do débito |
 | `saldoCredor` | Crédito apropriado e ainda não usado |
