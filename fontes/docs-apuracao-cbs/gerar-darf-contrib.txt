@@ -14,15 +14,19 @@
 
 - Endpoint da API
 
-- Schema JSON de retorno
+- Estrutura principal do JSON do arquivo de retorno (download via urlAssinada)
 
-- Exemplos de retorno
+- Schema JSON do arquivo de retorno
+
+- Exemplo do JSON de retorno (download via urlAssinada)
 
 # Gerar DARF para Pagamento de CBS como Contribuinte
 
 ## 1. Objetivo
 
 Gerar DARF para pagamento de CBS como contribuinte (PCONT).
+
+Esta API funciona em modo assíncrono. Para orientações de uso, consulte as Regras Comuns às APIs Assíncronas da Apuração de CBS: regras de APIs assíncronas
 
 ## 2. Histórico de versão
 
@@ -34,15 +38,31 @@ Gerar DARF para pagamento de CBS como contribuinte (PCONT).
        | 1.0
        | Versão inicial
 
+       | 07/12/2026
+       | 1.1
+       | Alterações nas seções 1, 3, 4 e 5. Inclusão do campo urlRetorno no request body (seções 4.3 e 4.4)
+
+       | 11/12/2026
+       | 1.2
+       | Inclusão da URL de Produção Restrita (seção 4).
+
 ## 3. Regras de retorno
 
-Esta API funciona em modo síncrono, gerando documentos de arrecadação de acordo com os valores processados pela Apuração Assistida de CBS.
+Esta API gera documentos de arrecadação de acordo com os valores processados pela Apuração Assistida de CBS.
 
 ## 4. Endpoint da API
 
-- URL de Produção:
+- 
+
+URL de Produção:
 
 - https://api.receitafederal.gov.br/apuracao-cbs/v2/pcont/{cnpj}
+
+- 
+
+URL de Produção Restrita:
+
+- https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/pcont/{cnpj}
 
 ## 4.1 Campos de Entrada
 
@@ -51,7 +71,7 @@ Esta API funciona em modo síncrono, gerando documentos de arrecadação de acor
        | Descrição
 
        | cnpj
-       | String (14)
+       | String (8)
        | CNPJ base informado no path.
 
 ## 4.2 Header
@@ -60,33 +80,33 @@ Esta API funciona em modo síncrono, gerando documentos de arrecadação de acor
        | Formato
        | Descrição
 
+       | Content-Type
+       | String
+       | application/json
+
        | Authorization
        | String
-       | Bearer <token de acesso>, informado na requisição.
+       | Obrigatório. Bearer <token de acesso>, informado na requisição. | 
 
 ### 4.3 Request Body
 
        | Campo
-       | Objeto da cardinalidade
-       | Nível
        | Formato
        | Descrição
 
+       | urlRetorno     
+       | String
+       | Opcional. URL do webhook para receber a notificação de retorno. Quando não houver webhook, informar "" (string vazia).
+
        | pa
-       | raiz (body)
-       | 1
        | String(7)
        | Período de apuração, exemplo 08/2026.
 
        | opcaoPagamento
-       | raiz (body)
-       | 1
        | String
        | Opção de pagamento selecionada para emissão do DARF. Valores possíveis: PAGAMENTO_PARCIAL e PAGAMENTO_TOTAL.
 
        | valorDarfParcial
-       | raiz (body)
-       | 1
        | Number (18,2)
        | Valor parcial do DARF, quando opcaoPagamento = PAGAMENTO_PARCIAL.
 
@@ -94,32 +114,104 @@ Esta API funciona em modo síncrono, gerando documentos de arrecadação de acor
 
 - Substitua $TOKEN pelo valor de access_token.
 
-- Substitua {cnpj} pelo CNPJ com 14 dígitos.
+- Substitua {cnpj} pelo CNPJ base com 8 dígitos.
 
 ### Método: POST
 
-### Exemplo de chamada (Pagamento total)
+### Exemplo de chamada (Pagamento total com urlRetorno)
 
 curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/pcont/{cnpj}' \
   --header 'Authorization: Bearer <access_token>' \
   --header 'Content-Type: application/json' \
   --data '{
-    "pa": "08/2026",
+    "urlRetorno": "https://cliente.exemplo.com/webhooks/apuracao-cbs", 
+    "pa": "08/2026", 
     "opcaoPagamento": "PAGAMENTO_TOTAL"
   }'
 
-### Exemplo de chamada (Pagamento parcial)
+### Exemplo de chamada (Pagamento total sem urlRetorno)
+
+curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/pcont/{cnpj}' \
+  --header 'Authorization: Bearer <access_token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "urlRetorno": "", 
+    "pa": "08/2026", 
+    "opcaoPagamento": "PAGAMENTO_TOTAL"
+   }'
+
+### Exemplo de chamada (Pagamento parcial sem urlRetorno)
 
 curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v2/pcont/12345678922222' \
   --header 'Authorization: Bearer <access_token>' \
   --header 'Content-Type: application/json' \
   --data '{
-    "pa": "08/2026",
-    "opcaoPagamento": "PAGAMENTO_PARCIAL",
-    "valorDarfParcial": 1500.75
+    "urlRetorno": "", 
+    "pa": "08/2026", 
+    "opcaoPagamento": "PAGAMENTO_PARCIAL", 
+    "valorDarfParcial": 1500.75 
   }'
 
-## 4.5 Campos Retornados
+### 4.5 Campos Retornados
+
+       | Campo
+       | Formato
+       | Descrição
+
+       | tiqueteSolicitacao
+       | String
+       | Em caso de sucesso, tíquete gerado na requisição.
+
+       | tEASegundos
+       | Integer (segundos)
+       | Em caso de sucesso, tempo estimado para atendimento da solicitação, em segundos. O valor -1 indica que não foi possível obter uma estimativa.
+
+       | codigoErro
+       | String
+       | Em caso de erro - Identifica o erro ocorrido durante a requisição. Retornado apenas em caso de erro.
+
+       | mensagemErro
+       | String
+       | Em caso de erro - Mensagem descritiva do erro ocorrido durante a requisição. Retornado apenas em caso de erro.
+
+### Exemplo de retorno em caso de sucesso (HTTP 201)
+
+{
+  "tiqueteSolicitacao": "692b7b25-44cb-4415-8625-2b9522dd7933.B5E08D55",
+  "tEASegundos": 120
+}
+
+### Exemplos de retorno em caso de erro
+
+Requisição inválida (HTTP 400):
+
+{
+  "codigoErro": "REQUISICAO_INVALIDA",
+  "mensagemErro": "corpo da requisição inválido"
+}
+
+Não autorizado (HTTP 401):
+
+{
+  "codigoErro": "NAO_AUTORIZADO",
+  "mensagemErro": "consumidor não autorizado para este NI"
+}
+
+Erro interno (HTTP 500):
+
+{
+  "codigoErro": "ERRO_INTERNO",
+  "mensagemErro": "erro interno ao processar solicitação"
+}
+
+### Exemplo de objeto enviado para urlRetorno(webhook) em caso de sucesso (HTTP 200)
+
+{
+  "tiqueteSolicitacao": "48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4",
+  "situacao": "CONCLUIDA"
+}
+
+## 5. Estrutura principal do JSON do arquivo de retorno (download via urlAssinada)
 
        | Campo
        | Objeto da cardinalidade
@@ -127,6 +219,13 @@ curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v
        | Card.
        | Formato
        | Descrição
+
+       | tiqueteSolicitacao
+       | raiz
+       | 1
+       | 1:1
+       | String
+       | Ticket da solicitação
 
        | cdRetorno
        | raiz
@@ -136,15 +235,7 @@ curl --location --request POST 'https://api.receitafederal.gov.br/apuracao-cbs/v
        | 
         Código de retorno da operação:
 
-DARF_GERADO = Documento fiscal encontrado, ainda não extinto e DARF gerado com sucesso
-
-DFE_NAO_ENCONTRADO = Documento fiscal não encontrado ou não vinculado ao CNPJ requisitante
-
-VALOR_PARCIAL_SUPERIOR_DFE = Valor informado para pagamento parcial é superior ao valor total do documento fiscal informado
-
-CNPJ_NAO_ADQUIRENTE = CNPJ não é o adquirente da DF-e
-
-DADOS_DE_ENTRADA_INVALIDOS = dados inválidos <lista de dados inválidos>
+DARF_GERADO = DARF gerado com sucesso
 
        | darf
        | raiz
@@ -230,7 +321,7 @@ DADOS_DE_ENTRADA_INVALIDOS = dados inválidos <lista de dados inválidos>
        | Array de String
        | Lista de campos inválidos (quando cdRetorno = DADOS_DE_ENTRADA_INVALIDOS).
 
-## 5. Schema JSON de retorno
+## 6. Schema JSON do arquivo de retorno
 
 - Download (arquivo): gerar-darf-contrib-retorno.schema.json
 
@@ -238,11 +329,10 @@ DADOS_DE_ENTRADA_INVALIDOS = dados inválidos <lista de dados inválidos>
 
 - Versão do schema: 1.0.0
 
-## 6. Exemplos de retorno
-
-### Exemplo de retorno em caso de sucesso (HTTP 200)
+## 7. Exemplo do JSON de retorno (download via urlAssinada)
 
 {
+  "tiqueteSolicitacao": "48d88a3c-eff9-4489-8e3a-cde8d878d3f7.1E0CE7A4",
   "cdRetorno": "DARF_GERADO",
   "darf": {
     "chavePIX": "123e4567-e89b-12d3-a456-426614174000",
@@ -256,17 +346,5 @@ DADOS_DE_ENTRADA_INVALIDOS = dados inválidos <lista de dados inválidos>
     "valorDarfJuros": 10.25,
     "valorDarfTotal": 1536.10
   }
-}
-
-### Exemplo de retorno em caso de erro (HTTP 400/401/404/500)
-
-{
-  "cdRetorno": "DADOS_DE_ENTRADA_INVALIDOS",
-  "mensagem": "Dados de entrada inválidos.",
-  "dadosInvalidos": [
-    "pa",
-    "opcaoPagamento",
-    "valorDarfParcial"
-  ]
 }
 

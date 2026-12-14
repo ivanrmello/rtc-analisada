@@ -5,23 +5,28 @@ Três comandos, na ordem da rotina do guia (capítulo 6.6):
   candidatas  Lista as notas de compra com crédito ainda "a apropriar".
               Usa o histórico da receita 04, se existir (não gasta cota);
               senão, consulta os créditos (gasta 1 dos 4 pedidos do dia).
-  gerar       ⚠️ EFEITO REAL: gera o DARF RAD de UMA nota (F1/gerar-darf-ad).
+  gerar       ⚠️ EFEITO REAL: gera UM DARF RAD para 1 a 99 notas (F1/gerar-darf-ad).
   conferir    Consulta os recolhimentos feitos como adquirente (F1/recolhimentos)
               e mostra quais DARFs gerados aqui já aparecem na Receita.
 
 Rodar:  python receitas/09-rad-recolhimento-adquirente/rad.py candidatas
-        python receitas/09-rad-recolhimento-adquirente/rad.py gerar CHAVE_DE_44_DIGITOS
-        python receitas/09-rad-recolhimento-adquirente/rad.py gerar CHAVE_DE_44_DIGITOS 500,00   (parcial)
+        python receitas/09-rad-recolhimento-adquirente/rad.py gerar CHAVE1 [CHAVE2 ...]          (total)
+        python receitas/09-rad-recolhimento-adquirente/rad.py gerar CHAVE1:500,00 CHAVE2:20,00  (parcial)
+        python receitas/09-rad-recolhimento-adquirente/rad.py gerar CHAVE 500,00                (parcial, uma nota)
         python receitas/09-rad-recolhimento-adquirente/rad.py conferir
 
-Cuidados (todos documentados no guia, capítulo 6.9):
+Como a API funciona desde 11/12/2026 (F1/gerar-darf-ad v1.1 e v1.2):
+  - assíncrona: pedido -> tíquete -> situação -> download do resultado com o DARF;
+  - CNPJ base (8 dígitos) no endereço; não gasta a cota de 4 pedidos por dia;
+  - um DARF para uma lista de 1 a 99 chaves, sem repetição;
+  - a soma dos valores principais precisa ser de pelo menos R$ 10,00. Para notas pequenas,
+    junte várias no mesmo DARF;
+  - para testar sem efeito real, use RTC_MODO=real e RTC_AMBIENTE=restrita (produção restrita).
+
+Cuidados (documentados no guia, capítulo 6.9):
   - A documentação não diz se pedir duas vezes gera dois DARFs [GAP NA DOCUMENTAÇÃO].
-    Por isso cada DARF gerado fica registrado em saida/rad/ e a receita se recusa
+    Por isso cada nota com DARF gerado fica registrada em saida/rad/ e a receita se recusa
     a gerar de novo para a mesma nota (a não ser com --forcar).
-  - O pedido aceita várias notas, mas a doc não diz se volta um DARF por nota ou um
-    para todas [GAP NA DOCUMENTAÇÃO]. Por isso esta receita manda UMA nota por pedido.
-  - A tabela da doc pede CNPJ de 14 dígitos; o exemplo usa 8 [INCONSISTÊNCIA NA DOC].
-    Aqui vai o de 14, como na tabela e na receita 05.
 """
 
 from __future__ import annotations
@@ -40,18 +45,14 @@ sys.path.insert(0, str(RAIZ))
 
 from rtc_client import apuracao, planilha  # noqa: E402
 
-EXPLICA_RETORNO = {  # F1/gerar-darf-ad §4.5
-    "DARF_GERADO": "DARF gerado com sucesso.",
-    "DFE_NAO_ENCONTRADO": "Nota não encontrada, ou não ligada ao seu CNPJ.",
-    "VALOR_PARCIAL_SUPERIOR_DFE": "O valor parcial é maior que o valor da nota.",
-    "CNPJ_NAO_ADQUIRENTE": "O seu CNPJ não é o comprador (destinatário) dessa nota.",
-    "DADOS_DE_ENTRADA_INVALIDOS": "Algum dado foi preenchido errado.",
-}
+# Desde 11/12/2026 o arquivo de retorno só traz DARF_GERADO (F1/gerar-darf-ad §5).
+# Os erros chegam pela situação do pedido e são traduzidos por rtc_client.apuracao.
 
 USO = (
     "Uso:\n"
     "  python rad.py candidatas\n"
-    "  python rad.py gerar CHAVE_DE_44_DIGITOS [valor_parcial] [--forcar]\n"
+    "  python rad.py gerar CHAVE1[:valor_parcial] [CHAVE2[:valor_parcial] ...] [--forcar]\n"
+    "  python rad.py gerar CHAVE valor_parcial [--forcar]\n"
     "  python rad.py conferir"
 )
 
@@ -135,67 +136,97 @@ def gerar(args: list[str]) -> None:
         print(USO)
         sys.exit(2)
 
-    chave = "".join(c for c in args[0] if c.isdigit())
-    if len(chave) != 44:
-        print(f"A chave precisa ter 44 dígitos; esta tem {len(chave)}.")
-        sys.exit(2)
-
-    parcial = None
-    if len(args) > 1:
+    def valor(texto: str) -> Decimal:
         try:
-            parcial = Decimal(args[1].replace(".", "").replace(",", ".")) if "," in args[1] else Decimal(args[1])
+            v = Decimal(texto.replace(".", "").replace(",", ".")) if "," in texto else Decimal(texto)
         except InvalidOperation:
-            print(f"Valor parcial inválido: {args[1]}")
+            print(f"Valor parcial inválido: {texto}")
             sys.exit(2)
-        if parcial <= 0:
+        if v <= 0:
             print("O valor parcial precisa ser maior que zero.")
             sys.exit(2)
+        return v.quantize(Decimal("0.01"))
 
-    cnpj14 = cnpj_do_env()
-    if len(cnpj14) != 14:
-        print("Para DARF a tabela da documentação pede o CNPJ completo (14 dígitos) no .env.")
+    # Forma antiga continua valendo: "gerar CHAVE 500,00" = uma nota, parcial.
+    if len(args) == 2 and ":" not in args[0] and len("".join(c for c in args[1] if c.isdigit())) != 44:
+        args = [f"{args[0]}:{args[1]}"]
+
+    chaves: list[str] = []
+    parciais: list[Decimal] = []
+    for item in args:
+        texto_chave, _, texto_valor = item.partition(":")
+        chave = "".join(c for c in texto_chave if c.isdigit())
+        if len(chave) != 44:
+            print(f"A chave precisa ter 44 dígitos; esta tem {len(chave)}: {texto_chave}")
+            sys.exit(2)
+        chaves.append(chave)
+        if texto_valor:
+            parciais.append(valor(texto_valor))
+
+    if parciais and len(parciais) != len(chaves):
+        print("Para pagamento parcial, informe CHAVE:VALOR para todas as notas (um valor por nota).")
+        sys.exit(2)
+    if not 1 <= len(chaves) <= 99:
+        print("Um DARF RAD aceita de 1 a 99 notas.")
+        sys.exit(2)
+    if len(set(chaves)) != len(chaves):
+        print("Há chaves repetidas na lista.")
+        sys.exit(2)
+    if parciais and sum(parciais) < Decimal("10.00"):
+        print("A soma dos valores do DARF precisa ser de pelo menos R$ 10,00. Junte mais notas no mesmo DARF.")
         sys.exit(2)
 
-    registro = pasta_registro() / f"{chave}.json"
-    if registro.exists() and not forcar:
-        anterior = json.loads(registro.read_text(encoding="utf-8"))
-        print("⛔ Já existe um DARF RAD gerado por esta receita para essa nota:")
-        print(f"   gerado em {anterior.get('gerado_em')} | arquivo {registro}")
+    cnpj = cnpj_do_env()
+    if len(cnpj) not in (8, 14):
+        print("Preencha o CNPJ do comprador no .env (a API usa os 8 primeiros dígitos).")
+        sys.exit(2)
+
+    ja_gerados = [c for c in chaves if (pasta_registro() / f"{c}.json").exists()]
+    if ja_gerados and not forcar:
+        print("⛔ Já existe DARF RAD gerado por esta receita para:")
+        for c in ja_gerados:
+            anterior = json.loads((pasta_registro() / f"{c}.json").read_text(encoding="utf-8"))
+            print(f"   {c} (gerado em {anterior.get('gerado_em')})")
         print("   A documentação não diz se pedir de novo gera outro DARF. Pague o que já foi gerado.")
-        print("   Se tiver certeza de que precisa de outro, repita com --forcar.")
+        print("   Tire essas notas da lista ou, se tiver certeza, repita com --forcar.")
         sys.exit(1)
 
-    item = {"chaveDFE": chave, "opcaoPagamento": "PAGAMENTO_PARCIAL" if parcial else "PAGAMENTO_TOTAL"}
-    if parcial:
-        item["valorDarfParcial"] = float(parcial.quantize(Decimal("0.01")))
-
-    tipo = f"PARCIAL de {planilha.brl(parcial)}" if parcial else "TOTAL (todo o débito ainda aberto da nota)"
-    print(f"Comprador (seu CNPJ): {cnpj14}")
-    print(f"Nota:                 {chave}")
-    print(f"Pagamento:            {tipo}")
+    tipo = (f"PARCIAL, total de {planilha.brl(sum(parciais))}" if parciais
+            else "TOTAL (todo o débito ainda aberto de cada nota)")
+    print(f"Comprador (CNPJ base): {apuracao.cnpj_base(cnpj)}")
+    print(f"Notas no DARF:         {len(chaves)}")
+    for i, c in enumerate(chaves):
+        print(f"   {c}" + (f"  {planilha.brl(parciais[i])}" if parciais else ""))
+    print(f"Pagamento:             {tipo}")
     if not apuracao.modo_demo():
-        print("\n⚠️  EFEITO REAL: um DARF de verdade será emitido na Receita,")
+        print(f"\n⚠️  EFEITO REAL ({apuracao.ambiente()}): um DARF de verdade será emitido na Receita,")
         print("   para pagar a CBS do FORNECEDOR. Combine antes o desconto no preço (guia, 6.4).")
-        if input("Digite os 6 últimos dígitos da chave para confirmar: ").strip() != chave[-6:]:
+        esperado = chaves[0][-6:] if len(chaves) == 1 else str(len(chaves))
+        pergunta = ("Digite os 6 últimos dígitos da chave para confirmar: " if len(chaves) == 1
+                    else "Digite a quantidade de notas para confirmar: ")
+        if input(pergunta).strip() != esperado:
             print("Cancelado.")
             return
 
     try:
-        r = apuracao.gerar_darf_rad(cnpj14, [item])
-    except apuracao.ErroReceita as erro:
+        r = apuracao.gerar_darf_rad(cnpj, chaves, [float(v) for v in parciais] or None,
+                                    pasta_saida=RAIZ / "saida" / "darf")
+    except (apuracao.ErroReceita, ValueError) as erro:
         print(f"\n❌ {erro}")
         sys.exit(1)
 
-    codigo = r.get("cdRetorno")
-    print(f"\n{codigo}: {EXPLICA_RETORNO.get(codigo, r.get('mensagem', ''))}")
-    if r.get("dadosInvalidos"):
-        print("Campos com problema:", ", ".join(r["dadosInvalidos"]))
-    if codigo != "DARF_GERADO":
+    if r.get("cdRetorno") != "DARF_GERADO":
+        print(f"\n{r.get('cdRetorno')}: {r.get('mensagem', '')}")
         sys.exit(1)
+    print("\nDARF_GERADO")
 
-    registro.parent.mkdir(parents=True, exist_ok=True)
-    registro.write_text(json.dumps({"gerado_em": time.strftime("%Y-%m-%d %H:%M:%S"), "pedido": item,
-                                    "resposta": r}, ensure_ascii=False, indent=2), encoding="utf-8")
+    pedido = {"chaveDFE": chaves, "valorDarfParcial": [float(v) for v in parciais] or None}
+    registro = pasta_registro()
+    registro.mkdir(parents=True, exist_ok=True)
+    for c in chaves:
+        (registro / f"{c}.json").write_text(
+            json.dumps({"gerado_em": time.strftime("%Y-%m-%d %H:%M:%S"), "pedido": pedido, "resposta": r},
+                       ensure_ascii=False, indent=2), encoding="utf-8")
 
     info, darf = r["informacoesPagamento"], r["darf"]
     print(f"Pagar até:   {info['dataMaximaPagamento']}")
@@ -205,7 +236,7 @@ def gerar(args: list[str]) -> None:
         print("⚠️  O total é maior que o principal: há acréscimos (multa/juros) do débito do fornecedor.")
     print(f"PDF do DARF: {darf['linkDarfPDF']}")
     print(f"Código de barras: {darf['codigoBarras']}")
-    print(f"\nRegistrado em {registro}")
+    print(f"\nRegistrado em {registro} (um arquivo por nota)")
     print("Próximos passos: pagar o DARF, avisar o fornecedor e, depois, rodar 'conferir'.")
 
 

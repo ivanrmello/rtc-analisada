@@ -18,7 +18,7 @@
 
 - Endpoint da API
 
-- Restrições
+- Limites e retornos
 
 # Regras Comuns de Solicitação e Retorno das APIs assíncronas
 
@@ -39,6 +39,10 @@ Descreve o fluxo comum de integração para apis assíncronas da apuração de C
        | 14/10/2026
        | 1.1
        | Atualizar o payload de notificação enviado ao webhook. Atualizar o fluxo de obtenção e download do arquivo de retorno por meio da `urlAssinada`.
+
+       | 11/12/2026
+       | 1.2
+       | Ajuste na formatação e padronização da seção 7.
 
 ## 3. Pré-requisitos
 
@@ -167,9 +171,27 @@ Formato do arquivo retornado: JSON.
 Se a notificação não for recebida no webhook, utilize a consulta de situação como contingência:
 Consultar a situação da solicitação.
 
-## 7. Restrições
+## 7. Limites e retornos
 
-- Limite de consumo do endpoint de solicitação: 4 chamadas por credencial e por api.
+       | Ação
+       | Limite
+       | Retorno após o limite
 
-- O arquivo de retorno fica disponível por 48 horas após o aviso de pronto.
+       | Requisição
+       | 4 por dia* ** ***
+       | 429
+
+       | Processamento
+       | 240 minutos (4 horas)
+       | Situação de erro
+
+       | Download
+       | 48 horas após a conclusão
+       | 404
+
+  * A cota é reiniciada diariamente à meia-noite (00:00);
+
+  ** A cota é contabilizada por credencial e API;
+
+  *** A cota não se aplica aos endpoints para geração de DARF.
 

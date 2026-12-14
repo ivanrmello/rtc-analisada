@@ -8,6 +8,10 @@ Com `RTC_MODO=demo` no `.env`, a receita usa o **exemplo oficial da documentaç�
 python receitas\02-debitos-cbs-do-mes\debitos.py
 ```
 
+**Segundo ensaio, já com a Receita, mas em ambiente de testes.** Desde 11/12/2026 existe a "produção restrita", um ambiente de testes da Apuração Assistida. Com `RTC_MODO=real` e `RTC_AMBIENTE=restrita` no `.env`, a receita fala com a Receita de verdade, mas no ambiente de testes. Assim você confere credencial e token sem mexer no ambiente de produção.
+
+> A documentação ainda não diz se a produção restrita usa a mesma credencial da produção, nem se mostra dados reais ou de teste. Se a credencial for recusada ali, esse é o motivo provável.
+
 ## 5.1 Como funciona o pedido: a senha do banco
 
 A consulta **não responde na hora**. É como pedir um extrato no banco:

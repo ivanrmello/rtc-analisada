@@ -19,6 +19,12 @@ cookbooks/
 
 Com `RTC_MODO=demo` no `.env` (o padrão), as receitas da Apuração Assistida **não chamam a Receita**: usam os exemplos JSON publicados na documentação oficial. Dá para aprender e gravar vídeos sem credencial e sem gastar cota.
 
+## Produção restrita (ambiente de testes da Receita)
+
+Desde 11/12/2026, a Receita oferece um ambiente de testes para as APIs da Apuração Assistida, a "produção restrita" (`https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`). Para usar, coloque `RTC_MODO=real` e `RTC_AMBIENTE=restrita` no `.env`.
+
+> `[GAP NA DOCUMENTAÇÃO]` A documentação não diz se a produção restrita usa a mesma credencial e o mesmo servidor de token da produção, nem se traz dados reais ou fictícios. As receitas usam a mesma credencial, com o token guardado em cache separado por ambiente.
+
 ## As receitas
 
 | # | Receita | Família | Testada em 19/11/2026 |
@@ -27,11 +33,11 @@ Com `RTC_MODO=demo` no `.env` (o padrão), as receitas da Apuração Assistida *
 | 02 | [Débitos de CBS do cliente](#02--débitos-de-cbs-do-cliente) | Apuração | ✅ modo demo |
 | 03 | [Funil de créditos de CBS](#03--funil-de-créditos-de-cbs) | Apuração | ✅ modo demo |
 | 04 | [Rotina diária: o livro da CBS](#04--rotina-diária-o-livro-da-cbs) | Apuração | ✅ modo demo |
-| 05 | [Gerar DARF de CBS (PCONT)](#05--gerar-darf-de-cbs-pcont) | Apuração | ✅ modo demo |
+| 05 | [Gerar DARF de CBS (PCONT)](#05--gerar-darf-de-cbs-pcont) | Apuração | ✅ modo demo (atualizada em 11/12/2026) |
 | 06 | [Cálculo em lote a partir de planilha](#06--cálculo-em-lote-a-partir-de-planilha) | Calculadora | ✅ contra o piloto público |
 | 07 | [Simples Nacional](#07--simples-nacional) | Calculadora local | ⚠️ escrita a partir do código e testes oficiais; não executada |
 | 08 | [DANFSe em lote](#08--danfse-em-lote) | Gerador local | ⚠️ escrita a partir do código; não executada |
-| 09 | [RAD: recolher a CBS como adquirente](#09--rad-recolher-a-cbs-como-adquirente) | Apuração | ✅ modo demo (08/12/2026) |
+| 09 | [RAD: recolher a CBS como adquirente](#09--rad-recolher-a-cbs-como-adquirente) | Apuração | ✅ modo demo (atualizada em 11/12/2026) |
 
 > As receitas 02 a 05 **ainda não foram rodadas contra a API real** da Apuração Assistida, porque isso exige credencial de uma empresa. O formato do pedido de token é um `[GAP NA DOCUMENTAÇÃO]` (ver `rtc_client/apuracao.py`).
 
@@ -83,13 +89,15 @@ schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:00 /TN "Livro CBS" /TR
 
 ### 05 · Gerar DARF de CBS (PCONT)
 
-- **Problema:** "Quero emitir o DARF do período direto, sem entrar no portal."
+- **Problema:** "Quero emitir o DARF da CBS direto, sem entrar no portal."
 - **Quando usar:** depois de conferir o débito (receitas 02/04).
-- **Quando NÃO usar:** para "ver quanto dá". **Gerar o DARF é um ato real.** Para ver o saldo, use a 02.
-- **Endpoint:** `POST /apuracao-cbs/v2/pcont/{cnpj14}` com `{"pa": "MM/AAAA", "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": ...}`.
+- **Quando NÃO usar:** para "ver quanto dá". **Gerar o DARF é um ato real.** Para ver o saldo, use a 02. Para testar, use `RTC_AMBIENTE=restrita`.
+- **Como funciona desde 11/12/2026:** a API de DARF passou a ser **assíncrona**, como as consultas (abre o pedido, recebe um tíquete, espera concluir e baixa o resultado). Usa o **CNPJ base (8 dígitos)** e **não gasta** a cota de 4 pedidos por dia.
+- **Endpoint:** `POST /apuracao-cbs/v2/pcont/{cnpj8}` com `{"urlRetorno": "", "pa": "MM/AAAA", "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": 1500.75}`.
 - **Rodar:** `python receitas\05-gerar-darf-cbs\darf.py 08/2026` ou `... 08/2026 1500,75` (parcial).
 - **Segurança:** em modo real, exige que você **digite o período** para confirmar.
-- ⚠️ A documentação não diz se chamar duas vezes gera dois DARFs.
+- **Erros:** chegam pela consulta de situação (ex.: `PA_SEM_SALDO_DEVEDOR`, `DEBITOS_NAO_ENCONTRADOS`). A receita traduz cada um.
+- ⚠️ A documentação não diz se pedir duas vezes gera dois DARFs.
 - Para o **RAD** (recolhimento como adquirente, por nota de compra), use a [receita 09](#09--rad-recolher-a-cbs-como-adquirente).
 
 ### 06 · Cálculo em lote a partir de planilha
@@ -125,8 +133,8 @@ schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:00 /TN "Livro CBS" /TR
 - **Antes de usar:** leia o [capítulo 6 do guia](../guia/06-recolhimento-pelo-adquirente.md). Combine com o fornecedor o desconto no preço.
 - **Três comandos, na ordem da rotina:**
   - `python receitas\09-rad-recolhimento-adquirente\rad.py candidatas`: notas de compra com crédito ainda **a apropriar**. Usa o histórico da receita 04 se existir (não gasta cota); senão, gasta 1 pedido de créditos. Grava `saida\rad_candidatas.csv`.
-  - `python receitas\09-rad-recolhimento-adquirente\rad.py gerar CHAVE [valor_parcial]`: ⚠️ **gera um DARF real** para **uma** nota. Pede que você digite os 6 últimos dígitos da chave para confirmar. Guarda o DARF em `saida\rad\` e **se recusa a gerar outro para a mesma nota** (a doc não diz se pedir de novo duplica). Para forçar: `--forcar`.
+  - `python receitas\09-rad-recolhimento-adquirente\rad.py gerar CHAVE1 [CHAVE2 ...]`: ⚠️ **gera um DARF real** para **1 a 99 notas** de uma vez. Para pagamento parcial, use `CHAVE:VALOR` em cada nota (ou `gerar CHAVE 500,00` para uma só). A soma precisa ser de **pelo menos R$ 10,00**: para notas pequenas, junte várias no mesmo DARF. Para confirmar, pede os 6 últimos dígitos da chave (uma nota) ou a quantidade de notas. Guarda um registro por nota em `saida\rad\` e **se recusa a gerar outro DARF para uma nota já registrada** (a doc não diz se pedir de novo duplica). Para forçar: `--forcar`.
   - `python receitas\09-rad-recolhimento-adquirente\rad.py conferir`: gasta 1 pedido de recolhimentos, mostra os RAD já processados (com multa e juros, se houver) e quais DARFs gerados aqui ainda não aparecem. Grava `saida\rad_recolhimentos.csv`.
-- **Endpoints:** `POST /apuracao-cbs/v2/rad/{cnpj14}` com `[{"chaveDFE": "...", "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": ...}]`; `POST /recolhimentos/{cnpj8}`; `POST /creditos/{cnpj8}`.
-- **Escolhas desta receita** (por lacunas da documentação): uma nota por pedido, porque a doc não diz se várias notas viram um DARF ou vários; CNPJ de 14 dígitos, como pede a tabela, embora o exemplo oficial use 8.
+- **Endpoints (desde 11/12/2026):** `POST /apuracao-cbs/v2/rad/{cnpj8}` com `{"urlRetorno": "", "chaveDFE": ["44 dígitos", ...], "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": [500.00, ...]}`, que é **assíncrono** (tíquete, situação, download) e **não gasta cota**; `POST /recolhimentos/{cnpj8}`; `POST /creditos/{cnpj8}`.
+- **Para testar sem efeito real:** `RTC_MODO=real` e `RTC_AMBIENTE=restrita` (produção restrita).
 - Compartilha a pasta `saida\historico\` com a receita 04: o que uma consulta guarda, a outra aproveita.

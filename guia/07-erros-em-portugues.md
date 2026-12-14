@@ -13,7 +13,7 @@ Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no 
 | **404** | **Não encontrado.** No download da Apuração: arquivo ainda não pronto ou já expirado (`ARQUIVO_INDISPONIVEL`). Na calculadora: código que não existe (NCM, cClassTrib, município) ou alíquota sem tabela na data | Espere concluir / confira o código e a data |
 | **413** | (Gerador de DANFSe) XML grande demais (padrão: 5 MiB) | Confira o arquivo |
 | **422** | (Calculadoras) Regra de negócio violada na operação inteira | Leia a lista `errors` |
-| **429** | **"Calma!"**: limite estourado (4 pedidos/dia por API, 2 tokens/hora) | Espere; a cota de pedidos zera à meia-noite |
+| **429** | **"Calma!"**: limite estourado (4 pedidos/dia por API de consulta, 2 tokens/hora; gerar DARF não conta) | Espere; a cota de pedidos zera à meia-noite |
 | **500** | **Problema do lado da Receita** | Tente mais tarde; se persistir, guarde o horário e o tíquete |
 
 ## 7.2 Apuração Assistida da CBS
@@ -25,10 +25,18 @@ Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no 
 | situação | `situacao: ERRO` + `codigoErro` | o processamento falhou; abra um novo pedido (gasta cota) |
 | situação | `situacao: EXPIRADA` | passou de 240 minutos sem concluir |
 | download | `ARQUIVO_INDISPONIVEL` | ainda processando ou passou de 48 h |
-| DARF | `DFE_NAO_ENCONTRADO` | documento não encontrado ou não vinculado ao CNPJ |
-| DARF | `VALOR_PARCIAL_SUPERIOR_DFE` | o valor parcial passa do valor do documento |
-| DARF (RAD) | `CNPJ_NAO_ADQUIRENTE` | o seu CNPJ não é o comprador nessa nota ([capítulo 6](06-recolhimento-pelo-adquirente.md)) |
-| DARF | `DADOS_DE_ENTRADA_INVALIDOS` | veja a lista `dadosInvalidos` com os campos errados |
+| abertura do DARF | `DADOS_DE_ENTRADA_INVALIDOS` | pedido mal montado: veja `dadosInvalidos` (ex.: chave repetida, ou número de valores parciais diferente do número de notas) |
+| situação, DARF de contribuinte (PCONT) | `DEBITOS_NAO_ENCONTRADOS` | não há débito nesse período de apuração |
+| situação, PCONT | `PA_SEM_SALDO_DEVEDOR` | o período não tem nada a pagar |
+| situação, PCONT | `VALOR_PARCIAL_SUPERIOR_TOTAL` | o valor parcial passa do devido no período |
+| situação, PCONT | `PCONT_RECUSADO` / `PCONT_EXPIRADO` | a emissão foi recusada / o pedido expirou: tente de novo |
+| situação, DARF de adquirente (RAD) | `DFE_NAO_ENCONTRADO` | documento fiscal não encontrado |
+| situação, RAD | `DFE_SEM_VALOR_PARA_PAGAMENTO` | a nota não tem valor a pagar (por exemplo, o fornecedor já pagou) |
+| situação, RAD | `CNPJ_NAO_ADQUIRENTE` | o seu CNPJ não é o comprador nessa nota ([capítulo 6](06-recolhimento-pelo-adquirente.md)) |
+| situação, RAD | `VALOR_PARCIAL_SUPERIOR_DFE` | algum valor parcial passa do valor da nota |
+| situação, RAD | `DADOS_PAGAMENTO_RAD_INVALIDOS` | a soma do DARF ficou abaixo do mínimo de R$ 10,00 |
+
+> Desde 11/12/2026 o DARF é pedido como as consultas (tíquete, situação, download). Por isso a maioria dos erros de DARF aparece na consulta de **situação**, não na hora do pedido.
 
 ## 7.3 Calculadoras: o erro "escondido" dentro do 200
 

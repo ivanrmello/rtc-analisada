@@ -4,7 +4,7 @@ Cópias das fontes oficiais usadas na análise, **acessadas em 19/11/2026**. Ela
 
 | Pasta | Origem | O que tem |
 |---|---|---|
-| `docs-apuracao-cbs/` | https://docs.receitafederal.gov.br/apuracao-cbs/ | As 9 páginas do índice, mais `download.html` (não listada no índice) em `.html` original e `.txt` extraído; `schemas/` com os 6 JSON Schemas oficiais dos retornos |
+| `docs-apuracao-cbs/` | https://docs.receitafederal.gov.br/apuracao-cbs/ | As 9 páginas do índice, mais `download.html` (não listada no índice) em `.html` original e `.txt` extraído; `schemas/` com os 6 JSON Schemas oficiais dos retornos. **Atualizada em 11/12/2026** (produção restrita, DARF assíncrono e novas tabelas de domínio) |
 | `receita-integra/` | https://arquivos.receitafederal.gov.br → Documentos > Técnicos > Receita Integra | Manual "Receita Integra – Documentação Técnica – Prod – v1.4" (17/07/2026), o texto extraído e o diagrama do fluxo de token |
 | `piloto-calculadora/` | https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/api-docs | Especificação OpenAPI 3.1 do piloto público da calculadora (versão 1.7.1, banco V0073) |
 | `github/` (não versionada) | https://github.com/ReceitaFederal | Clones dos 3 repositórios. Rode `.\fontes\baixar-fontes.ps1` |

@@ -30,6 +30,10 @@ Permite consultar o link temporário (urlAssinada) para download do arquivo de r
        | 1.0
        | Versão inicial
 
+       | 11/12/2026
+       | 1.1
+       | Inclusão da URL de Produção Restrita (seção 4).
+
 ## 3. Regras de retorno
 
 - O endpoint retorna urlAssinada para download temporário do arquivo.
@@ -40,9 +44,17 @@ Permite consultar o link temporário (urlAssinada) para download do arquivo de r
 
 ## 4. Endpoint da api
 
-- URL de Produção:
+- 
+
+URL de Produção:
 
 - https://api.receitafederal.gov.br/apuracao-cbs/v2/download/{tiqueteSolicitacao}
+
+- 
+
+URL de Produção Restrita:
+
+- https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/download/{tiqueteSolicitacao}
 
 ### 4.1 Campos de entrada
 
@@ -62,7 +74,7 @@ Permite consultar o link temporário (urlAssinada) para download do arquivo de r
 
        | Authorization
        | String
-       | Bearer <token de acesso>
+       | Obrigatório. Bearer <token de acesso>, informado na requisição. | 
 
        | Accept
        | String

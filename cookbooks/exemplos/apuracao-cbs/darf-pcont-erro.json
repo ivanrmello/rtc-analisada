@@ -1,9 +1,0 @@
-{
-  "cdRetorno": "DADOS_DE_ENTRADA_INVALIDOS",
-  "mensagem": "Dados de entrada inválidos.",
-  "dadosInvalidos": [
-    "pa",
-    "opcaoPagamento",
-    "valorDarfParcial"
-  ]
-}

@@ -17,7 +17,7 @@
 <li>Processamento assíncrono e fluxo da solicitação</li>
 <li>Status de processamento e comportamento do webhook</li>
 <li>Endpoint da API</li>
-<li>Restrições</li>
+<li>Limites e retornos</li>
 </ol>
 <div style="page-break-before: always;"></div>
 <h1>Regras Comuns de Solicitação e Retorno das APIs assíncronas</h1>
@@ -42,6 +42,11 @@
       <td style="border:1px solid #cbd5e1; padding:6px;">14/10/2026</td>
       <td style="border:1px solid #cbd5e1; padding:6px;">1.1</td>
       <td style="border:1px solid #cbd5e1; padding:6px;">Atualizar o payload de notificação enviado ao webhook. Atualizar o fluxo de obtenção e download do arquivo de retorno por meio da `urlAssinada`.</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">11/12/2026</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">1.2</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Ajuste na formatação e padronização da seção 7.</td>
     </tr>
   </tbody>
 </table>
@@ -140,12 +145,38 @@ Se esse limite for excedido, a solicitação passará para o status de erro.</li
 <p><strong>Formato do arquivo retornado:</strong> <code>JSON</code>.</p>
 <p>Se a notificação não for recebida no webhook, utilize a consulta de situação como contingência:
 <a href="situacao-solicitacao.html">Consultar a situação da solicitação</a>.</p>
-<h2>7. Restrições</h2>
-<ol>
-<li>Limite de consumo do endpoint de solicitação: <strong>4 chamadas por credencial e por api</strong>.</li>
-<li>O arquivo de retorno fica disponível por <strong>48 horas</strong> após o aviso de pronto.</li>
-</ol>
-
+<h2>7. Limites e retornos</h2>
+<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.35;">
+  <thead>
+    <tr>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:25%; text-align:left;">Ação</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:45%; text-align:left;">Limite</th>
+      <th style="border:1px solid #94a3b8; background:#e2e8f0; padding:6px; font-size:15px; font-weight:700; width:30%; text-align:left;">Retorno após o limite</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Requisição</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">4 por dia* ** ***</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">429</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Processamento</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">240 minutos (4 horas)</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Situação de erro</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Download</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">48 horas após a conclusão</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">404</td>
+    </tr>
+  </tbody>
+</table>
+<p style="font-size:12px; margin-top:8px; line-height:1.4; color:#475569;">
+  * <em>A cota é reiniciada diariamente à meia-noite (00:00);</em><br>
+  ** <em>A cota é contabilizada por credencial e API;</em><br>
+  *** <em>A cota não se aplica aos endpoints para geração de DARF.</em>
+</p>
   </main>
 </body>
 </html>

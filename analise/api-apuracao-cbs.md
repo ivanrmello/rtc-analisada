@@ -1,7 +1,14 @@
 # API da Apuração Assistida da CBS (família A)
 
-> Fontes: F1 = https://docs.receitafederal.gov.br/apuracao-cbs/ (cópia em `fontes/docs-apuracao-cbs/`, acessada em 19/11/2026) e F2 = manual "Receita Integra – Documentação Técnica" v1.4, de 17/07/2026 (cópia em `fontes/receita-integra/`).
+> Fontes: F1 = https://docs.receitafederal.gov.br/apuracao-cbs/ (cópia em `fontes/docs-apuracao-cbs/`, acessada em 19/11/2026 e **atualizada em 11/12/2026**) e F2 = manual "Receita Integra – Documentação Técnica" v1.4, de 17/07/2026 (cópia em `fontes/receita-integra/`).
 > Citação: `F1/debito §4.5` = página `debito.html`, seção 4.5.
+
+> **O que mudou em 11/12/2026** (notícia da Receita "Liberadas novas APIs para Apuração de CBS" e versões 1.2 a 1.5 das páginas):
+> - nova **produção restrita** (ambiente de testes) em `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`;
+> - as APIs de **DARF** (`/pcont` e `/rad`) passaram a ser **assíncronas**, usam o **CNPJ base de 8 dígitos** e **não contam** na cota de 4 por dia;
+> - o corpo do `/rad` mudou para listas (`chaveDFE[]` de 1 a 99 chaves e `valorDarfParcial[]`), com soma mínima de R$ 10,00;
+> - o webhook (`urlRetorno`) passou a aceitar só HTTPS;
+> - as tabelas de origem e de tipo de documento foram para a seção 5.1 de débitos e créditos, com códigos novos e o código de origem 55 com outro significado.
 
 ## 1. O que é
 
@@ -16,7 +23,11 @@ Usa **dados reais do contribuinte**, exige credencial e conta pelas cotas.
 
 ## 2. Mapa de endpoints
 
-URL base: `https://api.receitafederal.gov.br/apuracao-cbs/v2` (ambiente de produção; nenhuma fonte cita um ambiente de testes: `[GAP NA DOCUMENTAÇÃO]`).
+URLs base (F1, seção 4 de cada página):
+
+- **Produção:** `https://api.receitafederal.gov.br/apuracao-cbs/v2`
+- **Produção restrita** (testes, desde 11/12/2026): `https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`
+  - `[GAP NA DOCUMENTAÇÃO]` Não diz se usa a mesma credencial e o mesmo `/token` da produção, nem se os dados são reais ou fictícios.
 
 | # | Método | Caminho | Modo | Para que serve | Fonte |
 |---|---|---|---|---|---|
@@ -28,8 +39,8 @@ URL base: `https://api.receitafederal.gov.br/apuracao-cbs/v2` (ambiente de produ
 | 5 | GET | `/situacao/{tiqueteSolicitacao}` | síncrono | Ver se o pedido terminou | F1/situacao-solicitacao §4 |
 | 6 | GET | `/download/{tiqueteSolicitacao}` | síncrono | Pegar o link temporário (`urlAssinada`) do arquivo | F1/download §4 |
 | 7 | GET | `{urlAssinada}` | — | Baixar o arquivo JSON, **sem** token e sem cabeçalhos | F1/guiaapiassincrona §6, F1/faq 7 |
-| 8 | POST | `/rad/{cnpj}` | síncrono | **Gerar DARF** de recolhimento como adquirente, um por DF-e | F1/gerar-darf-ad §4 |
-| 9 | POST | `/pcont/{cnpj}` | síncrono | **Gerar DARF** de pagamento como contribuinte, por período de apuração | F1/gerar-darf-contrib §4 |
+| 8 | POST | `/rad/{cnpj8}` | assíncrono (desde 11/12/2026) | **Gerar DARF** de recolhimento como adquirente, para 1 a 99 DF-e | F1/gerar-darf-ad §4 |
+| 9 | POST | `/pcont/{cnpj8}` | assíncrono (desde 11/12/2026) | **Gerar DARF** de pagamento como contribuinte, por período de apuração | F1/gerar-darf-contrib §4 |
 
 A página `download.html` **não aparece no índice** da F1; só é alcançada por links dentro do guia e da FAQ. `[GAP NA DOCUMENTAÇÃO]`
 
@@ -45,7 +56,7 @@ A página `download.html` **não aparece no índice** da F1; só é alcançada p
 - **Uso:** cabeçalho `Authorization: Bearer <access_token>` em todas as chamadas.
 - **Escopo da credencial:** F1/guiaapiassincrona §3 exige "credenciais válidas para o estabelecimento **matriz**".
 
-## 4. Fluxo assíncrono (endpoints 1 a 4)
+## 4. Fluxo assíncrono (endpoints 1 a 4, 8 e 9)
 
 ```
 POST /debitos/12345678  {"urlRetorno": ""}
@@ -58,8 +69,8 @@ GET {urlAssinada}  (sem token)
   → arquivo JSON (UTF-8)
 ```
 
-- **Corpo da abertura:** `{"urlRetorno": ""}`. Sem webhook, o campo vai como string vazia (F1/guiaapiassincrona §3, §4; F1/faq 2).
-  - Com webhook, a Receita faz um `HEAD` na URL e rejeita o pedido se ela não responder.
+- **Corpo da abertura:** `{"urlRetorno": ""}`. Sem webhook, o campo vai como string vazia (F1/guiaapiassincrona §3, §4; F1/faq 2). Nos DARFs, o corpo leva também os campos do DARF (seção 7).
+  - Com webhook, a URL precisa ser **HTTPS** (F1/debito v1.4, 09/12/2026). A Receita faz um `HEAD` na URL e rejeita o pedido se ela não responder.
   - O webhook recebe POST JSON com `tiqueteSolicitacao` e `situacao`, ou `codigoErro` e `mensagemErro`.
   - Não há assinatura nem autenticação de origem (F1/faq 3). Recomenda-se aceitar só o IP de produção `189.9.61.23/32` (F1/guiaapiassincrona §5.2).
 - **`tEASegundos`:** tempo estimado de processamento; `-1` significa sem estimativa (F1/debito §4.5).
@@ -72,11 +83,11 @@ GET {urlAssinada}  (sem token)
 
 | Armadilha | Detalhe | Fonte |
 |---|---|---|
-| **Cota diária** | 4 aberturas **por API, por dia, por credencial**; a cota zera à meia-noite. Situação e download não entram na cota. | F1/faq 12 |
+| **Cota diária** | 4 aberturas **por API, por dia, por credencial**; a cota zera à meia-noite e, depois dela, a resposta é HTTP 429. Situação, download e **geração de DARF** não entram na cota. | F1/faq 12, F1/guiaapiassincrona §7 (v1.2) |
 | **Janela de dados incremental** | Cada pedido traz só **o que mudou desde o último pedido concluído**, limitado aos últimos **8 dias**. Sem pedido concluído nos últimos 3 meses, começa no 1º dia do mês corrente. **Quem não consulta com frequência perde movimentação** (não volta mais que 8 dias). | F1/faq 13, F1/debito §3 |
 | **Consequência prática** | O arquivo não é um extrato completo, é um **diff**. Para ter uma visão consolidada é preciso **guardar e somar** os arquivos, que é o motivo do cookbook de histórico local. | dedução das regras acima |
 | **CNPJ de 8 dígitos** | Débitos, créditos, pagamentos e recolhimentos usam o CNPJ **base** (8 dígitos). | F1/debito §4.1 |
-| **CNPJ nas APIs de DARF** | Tabela diz `String (14)`, mas o exemplo de `/rad` usa `12345678` (8 dígitos) e o de `/pcont` usa 14. `[INCONSISTÊNCIA NA DOC]` | F1/gerar-darf-ad §4.1 e §4.4; F1/gerar-darf-contrib §4.4 |
+| **CNPJ nas APIs de DARF** | **Resolvido em 11/12/2026:** as tabelas passaram a dizer `String (8)`, CNPJ base. Resta um exemplo do `/pcont` (pagamento parcial) com 14 dígitos no endereço. `[INCONSISTÊNCIA NA DOC]` menor; seguir a tabela. | F1/gerar-darf-ad §4.1; F1/gerar-darf-contrib §4.1 e §4.4 |
 | **Cabeçalho Authorization** | A tabela de headers de créditos, pagamentos e recolhimentos lista só `Content-Type`, mas os exemplos `curl` mandam `Authorization`. Débitos lista `Authorization`. `[INCONSISTÊNCIA NA DOC]`; seguir os exemplos e mandar os dois. | F1/credito §4.2 vs §4.4 |
 | **Zeros omitidos** | Campos de valor iguais a zero **não aparecem** no JSON, exceto `apurado`/`saldoDevedor` (débitos) e `apurado`/`saldoCredor` (créditos). O código deve usar 0 quando o campo faltar. | F1/debito §5, F1/credito §5 |
 | **`urlAssinada` é segredo** | Quem tiver o link baixa o arquivo por 48 h. Não registrar em log. | F1/guiaapiassincrona §5.1 |
@@ -95,24 +106,35 @@ GET {urlAssinada}  (sem token)
 | 500 | `ERRO_INTERNO` | erro do lado da Receita | F1/* |
 | 200 | `EXPIRADA` (em `situacao`) | passou de 240 min | F1/situacao-solicitacao §4.5 |
 
-Nos DARFs o erro vem em `cdRetorno`:
+**Nos DARFs (desde 11/12/2026),** o erro chega de duas formas:
 
-- `DFE_NAO_ENCONTRADO`
-- `VALOR_PARCIAL_SUPERIOR_DFE`
-- `CNPJ_NAO_ADQUIRENTE`
-- `DADOS_DE_ENTRADA_INVALIDOS` (acompanhado de `dadosInvalidos[]`)
+1. **Na abertura do pedido** (HTTP 400): `DADOS_DE_ENTRADA_INVALIDOS`, com `dadosInvalidos` indicando o problema. Exemplos: quantidade diferente entre `chaveDFE` e `valorDarfParcial`, ou chaves duplicadas (índices começando em zero). Fonte: F1/gerar-darf-ad §4.5.
+2. **Na consulta de situação** (`situacao: ERRO`):
 
-Fonte: F1/gerar-darf-ad §4.5.
+| Código | DARF | Significado |
+|---|---|---|
+| `DEBITOS_NAO_ENCONTRADOS` | PCONT | nenhum débito no período de apuração |
+| `PA_SEM_SALDO_DEVEDOR` | PCONT | período sem saldo a pagar |
+| `VALOR_PARCIAL_SUPERIOR_TOTAL` | PCONT | parcial maior que o devido no período |
+| `PCONT_RECUSADO` / `PCONT_EXPIRADO` | PCONT | emissão recusada / pedido expirado |
+| `DFE_NAO_ENCONTRADO` | RAD | documento fiscal não encontrado |
+| `DFE_SEM_VALOR_PARA_PAGAMENTO` | RAD | documento sem valor a pagar |
+| `CNPJ_NAO_ADQUIRENTE` | RAD | o CNPJ não é o comprador no documento |
+| `VALOR_PARCIAL_SUPERIOR_DFE` | RAD | parcial maior que o valor elegível do documento |
+| `DADOS_PAGAMENTO_RAD_INVALIDOS` | RAD | soma dos valores principais abaixo de R$ 10,00 |
 
-A tabela de `cdRetorno` de `/pcont` é cópia da de `/rad`: cita "DF-e" e "adquirente", o que não faz sentido para pagamento por período. `[INCONSISTÊNCIA NA DOC]`
+Fonte: F1/situacao-solicitacao §4.5 (v1.3, 27/11/2026) e F1/gerar-darf-ad §4.3.
+
+A inconsistência anterior (tabela de `cdRetorno` do `/pcont` copiada da do `/rad`) foi corrigida: hoje o arquivo de retorno só traz `DARF_GERADO`, e os erros vêm pela situação.
 
 ## 7. Estrutura dos arquivos de retorno
 
 Os JSON Schemas oficiais (Draft 2020-12, v1.0.0) estão em `fontes/docs-apuracao-cbs/schemas/`.
 
 - **Débitos:** `apuracao[].pa` → `debitos[]` com:
-  - `origem`: código; 0 = NORMAL, 20 a 55 = devoluções, cancelamentos, perecimento e nota de crédito;
-  - `documento`: modelo; 55 NF-e, 65 NFC-e, 57 CT-e, 91 NFS-e etc.;
+  - `origem`: código da tabela de domínio (F1/debito §5.1): 0 = NORMAL; 20 a 29 = devoluções (inclusive por crédito de PIS/Cofins); 30 a 34 = cancelamentos; 50 a 56 = perecimento no transporte.
+    - ⚠️ Desde 11/12/2026, **o código 55 mudou de significado**: era `NOTA_CREDITO_MULTA_JUROS` e passou a ser `DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_APROPRIADO_NA_CRIACAO`.
+  - `documento`: modelo (F1/debito §5.1): 55 NF-e, 57 CT-e, 62 NFCom, 63 BP-e, 65 NFC-e, 66 NF3-e, 67 CT-e OS, 83 BP-e TA, 91 NFS-e, 92 NFS-e Via, 93 BP-e TM, 97 CT-e Simplificado, 98 PUC (pedido de uso de crédito de PIS/Cofins para compensar a CBS). Os códigos 64 (GTV-e) e 94 (DERE) saíram da tabela;
   - `chave`, `emissao`, `registro`, `atualizacao`;
   - `cbs{excedente, apurado, inexigivel, suspenso, pgtoAntecipado, extinto, saldoDevedor}`.
   - Leitura: `saldoDevedor` é o que ainda é cobrável (F1/debito §5).
@@ -124,16 +146,18 @@ Os JSON Schemas oficiais (Draft 2020-12, v1.0.0) estão em `fontes/docs-apuracao
   - `niAdquirente` ou `niContribuinte`;
   - `composicao[]{sequencial, pa, vencimento, chaveDFE?, principal, multa, juros, total}`.
 - **Recolhimentos:** igual a pagamentos, mas sempre `tipo` 1 e `composicao[].niFornecedor`.
-- **DARF:**
-  - `cdRetorno`;
+- **DARF** (arquivo baixado pela `urlAssinada`, desde 11/12/2026):
+  - `tiqueteSolicitacao` e `cdRetorno` (`DARF_GERADO`);
   - `darf{chavePIX, codigoBarras, linkDarfPDF}`;
   - `informacoesPagamento{dataMaximaPagamento, valorDarfPrincipal, [valorDarfMulta, valorDarfJuros], valorDarfTotal}` (multa e juros só no `/pcont`).
+  - **Pedido do PCONT:** `{"urlRetorno": "", "pa": "MM/AAAA", "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": 1500.75}`.
+  - **Pedido do RAD:** `{"urlRetorno": "", "chaveDFE": ["<44 dígitos>", ...], "opcaoPagamento": ..., "valorDarfParcial": [10.00, ...]}`. De 1 a 99 chaves, sem repetição. No parcial, um valor por chave, na mesma ordem. A soma dos valores principais precisa ser de pelo menos R$ 10,00 (F1/gerar-darf-ad §4.3).
 
 ## 8. Outros pontos sem documentação
 
 `[GAP NA DOCUMENTAÇÃO]` em todos:
 
-- Não há ambiente de homologação ou sandbox. Todo teste usa dados reais e consome cota.
+- ~~Não há ambiente de homologação ou sandbox.~~ **Resolvido em 11/12/2026** com a produção restrita (seção 2). Continua sem documentação a credencial que ela usa e a natureza dos dados.
 - Não há escopos OAuth documentados, nem a lista de quais APIs uma credencial acessa.
 - Nada sobre filiais: a consulta é sempre pela matriz, com CNPJ base?
 - Nada sobre o que acontece se dois sistemas (por exemplo, o ERP e o escritório) consultarem com a mesma credencial. Pela regra incremental, **um "rouba" a janela do outro**: o segundo só recebe o que mudou depois da consulta do primeiro.

@@ -14,8 +14,12 @@
     "retornoSucesso": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["cdRetorno", "darf", "informacoesPagamento"],
+      "required": ["tiqueteSolicitacao", "cdRetorno", "darf", "informacoesPagamento"],
       "properties": {
+        "tiqueteSolicitacao": {
+          "type": "string",
+          "minLength": 1
+        },
         "cdRetorno": {
           "type": "string",
           "const": "DARF_GERADO"
@@ -25,18 +29,9 @@
           "additionalProperties": false,
           "required": ["chavePIX", "codigoBarras", "linkDarfPDF"],
           "properties": {
-            "chavePIX": {
-              "type": "string",
-              "minLength": 1
-            },
-            "codigoBarras": {
-              "type": "string",
-              "minLength": 1
-            },
-            "linkDarfPDF": {
-              "type": "string",
-              "format": "uri"
-            }
+            "chavePIX": { "type": "string", "minLength": 1 },
+            "codigoBarras": { "type": "string", "minLength": 1 },
+            "linkDarfPDF": { "type": "string", "format": "uri" }
           }
         },
         "informacoesPagamento": {
@@ -50,22 +45,11 @@
             "valorDarfTotal"
           ],
           "properties": {
-            "dataVencimento": {
-              "type": "string",
-              "format": "date"
-            },
-            "valorDarfPrincipal": {
-              "$ref": "#/$defs/valorMonetario"
-            },
-            "valorDarfMulta": {
-              "$ref": "#/$defs/valorMonetario"
-            },
-            "valorDarfJuros": {
-              "$ref": "#/$defs/valorMonetario"
-            },
-            "valorDarfTotal": {
-              "$ref": "#/$defs/valorMonetario"
-            }
+            "dataVencimento": { "type": "string", "format": "date" },
+            "valorDarfPrincipal": { "$ref": "#/$defs/valorMonetario" },
+            "valorDarfMulta": { "$ref": "#/$defs/valorMonetario" },
+            "valorDarfJuros": { "$ref": "#/$defs/valorMonetario" },
+            "valorDarfTotal": { "$ref": "#/$defs/valorMonetario" }
           }
         }
       }
@@ -73,8 +57,12 @@
     "retornoErro": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["cdRetorno", "mensagem"],
+      "required": ["tiqueteSolicitacao", "cdRetorno", "mensagem"],
       "properties": {
+        "tiqueteSolicitacao": {
+          "type": "string",
+          "minLength": 1
+        },
         "cdRetorno": {
           "type": "string",
           "enum": [
@@ -91,18 +79,13 @@
         "dadosInvalidos": {
           "type": "array",
           "minItems": 1,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "items": { "type": "string", "minLength": 1 }
         }
       },
       "allOf": [
         {
           "if": {
-            "properties": {
-              "cdRetorno": { "const": "DADOS_DE_ENTRADA_INVALIDOS" }
-            },
+            "properties": { "cdRetorno": { "const": "DADOS_DE_ENTRADA_INVALIDOS" } },
             "required": ["cdRetorno"]
           },
           "then": {

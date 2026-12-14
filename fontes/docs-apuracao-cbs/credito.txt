@@ -46,9 +46,17 @@ Esta API funciona em modo assíncrono. Para orientações de uso, consulte as Re
        | 1.2
        | Atualizar o payload de notificação enviado ao webhook. Atualizar o fluxo de obtenção e download do arquivo de retorno por meio da `urlAssinada`. Atualizar seção 5
 
-       | 13/11/2026
+       | 03/12/2026
        | 1.3
        | Inclusão da seção de schema JSON do arquivo de retorno, ajuste da seção 5 e reorganização das seções (schema antes do exemplo)
+
+       | 09/12/2026
+       | 1.4
+       | Padronização da exigência de HTTPS para a urlRetorno (webhook) e alinhamento com as regras comuns de segurança.
+
+       | 11/12/2026
+       | 1.5
+       | Inclusão da URL de Produção Restrita (seção 4). Atualização da tabela de domínio de origem do débito e tipo do documento - seção 5.1.
 
 ## 3. Regras de retorno
 
@@ -56,9 +64,17 @@ Para solicitações com consulta concluída nos últimos 3 meses, são retornada
 
 ## 4. Endpoint da api
 
-- URL de Produção:
+- 
+
+URL de Produção:
 
 - https://api.receitafederal.gov.br/apuracao-cbs/v2/creditos/{cnpj}
+
+- 
+
+URL de Produção Restrita:
+
+- https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/creditos/{cnpj}
 
 ### 4.1 Campos de Entrada
 
@@ -76,7 +92,13 @@ Para solicitações com consulta concluída nos últimos 3 meses, são retornada
        | Formato
        | Descrição
 
- | Content-Type | String | application/json    
+       | Content-Type
+       | String
+       | application/json
+
+       | Authorization
+       | String
+       | Obrigatório. Bearer <token de acesso>, informado na requisição. | 
 
 ### 4.3 Request Body
 
@@ -94,7 +116,7 @@ Para solicitações com consulta concluída nos últimos 3 meses, são retornada
 
 - Substitua {cnpj} pelo CNPJ base com 8 dígitos.
 
-- Opcionalmente, informe no corpo uma urlRetorno (URL do webhook) acessível por HTTP ou HTTPS para receber a notificação de conclusão da solicitação ou de erro no processamento. Sem esse campo, consulte a situação da solicitação para acompanhar o processamento.
+- Opcionalmente, informe no corpo uma urlRetorno (URL do webhook) acessível por HTTPS para receber a notificação de conclusão da solicitação ou de erro no processamento. Sem esse campo, consulte a situação da solicitação para acompanhar o processamento.
 
 #### Exemplo de chamada (com variável TOKEN)
 
@@ -243,68 +265,14 @@ Se não houver créditos que atendam à janela de consulta, o campo apuracao ser
          | 3
          | 1:1
          | integer
-         | 
-              Origem do crédito:
-
-0 = NORMAL
-
-20 = DEVOLUCAO_POR_PCONT
-
-21 = DEVOLUCAO_POR_RAD
-
-22 = DEVOLUCAO_POR_CREDITO
-
-30 = CANCELAMENTO_CREDITO
-
-31 = CANCELAMENTO_RAD
-
-32 = CANCELAMENTO_PCONT
-
-50 = PERECIMENTO_TRANSPORTE_FOB
-
-51 = PERECIMENTO_TRANSPORTE_CIF
-
-52 = DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_PCONT
-
-53 = DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_RAD
-
-54 = DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_CREDITO
-
-55 = NOTA_CREDITO_MULTA_JUROS
+         | Origem do crédito. Conforme tabela de domínio(seção 5.1)
 
          | documento
          | creditos
          | 3
          | 1:1
          | integer
-         | 
-              Tipo do documento:
-
-55 = NF-e — Nota Fiscal Eletrônica
-
-57 = CT-e — Conhecimento de Transporte Eletrônico
-
-62 = NFCOM — Nota Fiscal Fatura de Serviços de Comunicação Eletrônica
-
-63 = BP-e — Bilhete de Passagem Eletrônico
-
-64 = GTV-e — Guia de Transporte de Valores Eletrônica
-
-65 = NFC-e — Nota Fiscal de Consumidor Eletrônica
-
-66 = NF3-e — Nota Fiscal de Energia Elétrica Eletrônica
-
-67 = CT-e OS — Conhecimento de Transporte Eletrônico para Outros Serviços
-
-91 = NFS-e — Nota Fiscal de Serviço Eletrônica
-
-92 = NFS-e Via — Nota Fiscal de Serviço Eletrônica de Exploração de Vias
-
-93 = BP-e TM — Bilhete de Passagem Eletrônico Transporte Metropolitano
-
-94 = DERE — Declaração de Regimes Específicos
-
-97 = CT-e Simplificado — Conhecimento de Transporte Eletrônico Simplificado
+         | Tipo do documento. Conforme tabela de domínio(seção 5.1)
 
          | chave
          | creditos
@@ -445,6 +413,72 @@ Se não houver créditos que atendam à janela de consulta, o campo apuracao ser
          | 0:1
          | number (18,2)
          | Pedido de ressarcimento - parte do valor apropriado que foi objeto de pedido de ressarcimento.
+
+### 5.1 Tabelas de domínio
+
+#### Origem do crédito
+
+       | Código
+       | Descrição
+
+       | 0
+       | NORMAL
+
+       | 20
+       | DEVOLUCAO_POR_PCONT
+
+       | 23
+       | DEVOLUCAO_POR_RECUSA_TOTAL_POR_PCONT
+
+       | 32
+       | CANCELAMENTO_PCONT
+
+       | 52
+       | DEVOLUCAO_PERECIMENTO_TRANSPORTE_CIF_POR_PCONT
+
+#### Tipo do documento
+
+       | Código
+       | Descrição
+
+       | 55
+       | NF-e — Nota Fiscal Eletrônica
+
+       | 57
+       | CT-e — Conhecimento de Transporte Eletrônico
+
+       | 62
+       | NFCom — Nota Fiscal Fatura de Serviços de Comunicação Eletrônica
+
+       | 63
+       | BP-e — Bilhete de Passagem Eletrônico
+
+       | 65
+       | NFC-e — Nota Fiscal de Consumidor Eletrônica
+
+       | 66
+       | NF3-e — Nota Fiscal de Energia Elétrica Eletrônica
+
+       | 67
+       | CT-e OS — Conhecimento de Transporte Eletrônico para Outros Serviços
+
+       | 83
+       | BP-e TA — Bilhete de Passagem Eletrônico Transporte Aéreo
+
+       | 91
+       | NFS-e — Nota Fiscal de Serviço Eletrônica
+
+       | 92
+       | NFS-e Via — Nota Fiscal de Serviço Eletrônica de Exploração de Vias
+
+       | 93
+       | BP-e TM — Bilhete de Passagem Eletrônico Transporte Metropolitano
+
+       | 97
+       | CT-e Simplificado — Conhecimento de Transporte Eletrônico Simplificado
+
+       | 98
+       | PUC — Pedido de utilização de crédito de Pis/Cofins para compensação da CBS
 
 ## 6. Schema JSON do arquivo de retorno
 

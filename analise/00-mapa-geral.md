@@ -1,6 +1,6 @@
 # Fase 0: mapa geral das ferramentas da Reforma Tributária do Consumo
 
-> Fontes acessadas em **19/11/2026**. Detalhes e citações arquivo:linha estão nas notas de cada fonte:
+> Fontes acessadas em **19/11/2026**; documentação da Apuração Assistida atualizada em **11/12/2026**. Detalhes e citações arquivo:linha estão nas notas de cada fonte:
 >
 > - [api-apuracao-cbs.md](api-apuracao-cbs.md): Apuração Assistida da CBS (docs.receitafederal.gov.br) e manual Receita Integra
 > - [repo-regime-regular.md](repo-regime-regular.md): `calculadora-rtc-regime-regular` (commit `150cccb`)
@@ -44,7 +44,7 @@ O código do repositório do Simples aponta para `https://piloto-cbs.tributos.go
 | Token | obter (POST `/token`) |
 | Solicitação (tíquete) | abrir para débitos, créditos, pagamentos ou recolhimentos; consultar situação; obter link de download |
 | Arquivo de retorno | baixar pela `urlAssinada` (validade de 48 h) |
-| DARF | gerar como contribuinte (PCONT, por período) ou como adquirente (RAD, por DF-e) |
+| DARF | gerar como contribuinte (PCONT, por período) ou como adquirente (RAD, de 1 a 99 DF-e); assíncrono e fora da cota desde 11/12/2026 |
 
 ### Família B: Calculadoras
 
@@ -70,9 +70,9 @@ O código do repositório do Simples aponta para `https://piloto-cbs.tributos.go
 | 1 | **Janela incremental de 8 dias**: cada consulta só traz o que mudou desde a última concluída. Quem deixa de consultar por mais de 8 dias perde movimentação | A | F1/faq 13 |
 | 2 | **Uma credencial, vários consumidores**: se o ERP do cliente e o escritório consultam com a mesma credencial, um "come" a janela do outro (inferência a partir da regra 1) | A | F1/faq 13 |
 | 3 | 4 solicitações por API por dia; 2 tokens por hora, o que obriga a reaproveitar o token | A | F1/faq 12, F2 |
-| 4 | CNPJ base (8 dígitos) nas consultas; nos DARFs a doc é inconsistente (8 ou 14) | A | F1/debito §4.1, F1/gerar-darf-ad |
+| 4 | CNPJ base (8 dígitos) em todas as APIs, inclusive DARF desde 11/12/2026 | A | F1/debito §4.1, F1/gerar-darf-* §4.1 |
 | 5 | Valores zero **somem** do JSON | A | F1/debito §5 |
-| 6 | Não existe ambiente de testes documentado: testar = usar dados reais | A | `[GAP]` |
+| 6 | Ambiente de testes (produção restrita) só existe desde 11/12/2026, sem documentação de credencial nem dos dados | A | F1 §4 de cada página |
 | 7 | **2026 × 2027:** em 2026 a calculadora usa as alíquotas de teste (CBS 0,9% e IBS 0,1%) sozinha. A partir de 2027, `aliquotasNominais` passa a ser obrigatório (quando o CST exige) e as alíquotas de referência não estão carregadas | B | repo-regime-regular §4; piloto |
 | 8 | Na calculadora, **valores voltam como texto** (`"9.00"`); no Simples, também **entram** como texto | B | repo-simples-nacional §4 |
 | 9 | Simples: a API **não** calcula RBT12, faixa ou Fator R. A alíquota efetiva vem do PGDAS-D. Só calcula datas a partir de 2027-01-01 | B | repo-simples-nacional §1 |
@@ -89,7 +89,7 @@ O código do repositório do Simples aponta para `https://piloto-cbs.tributos.go
 | Gerar o PDF da NFS-e | XML autorizado da NFS-e nacional | Emissor nacional / portal da NFS-e |
 | Apuração Assistida | CNPJ (base e completo), `client_id`/`client_secret` da empresa | Credencial gerada no portal (gov.br + procuração ou e-CNPJ) |
 | DARF PCONT | período (MM/AAAA), total ou parcial | Resultado da consulta de débitos |
-| DARF RAD | chave de acesso de cada DF-e de compra | Arquivo de créditos / XMLs de entrada |
+| DARF RAD | chave de acesso (44 dígitos) de cada DF-e de compra, até 99 por DARF, soma mínima de R$ 10,00 | Arquivo de créditos / XMLs de entrada |
 
 ## 6. Top 5 casos de uso de alto valor para escritórios contábeis
 
@@ -116,7 +116,7 @@ O código do repositório do Simples aponta para `https://piloto-cbs.tributos.go
 | Tipo | Item | Onde |
 |---|---|---|
 | `[GAP]` | Formato exato do pedido de token (formulário × Basic) e resposta completa | F2 |
-| `[GAP]` | Ambiente de homologação da Apuração Assistida | F1 |
+| `[GAP]` | Produção restrita (11/12/2026): credencial e natureza dos dados não documentadas | F1 |
 | `[GAP]` | Idempotência da geração de DARF | F1 |
 | `[GAP]` | Comportamento com filiais e com múltiplos consumidores da mesma credencial | F1 |
 | `[GAP]` | Piloto público da calculadora não é apresentado em lugar nenhum | F3/F4 |
@@ -124,7 +124,7 @@ O código do repositório do Simples aponta para `https://piloto-cbs.tributos.go
 | `[GAP]` | Simples: de onde vêm `pIBSSN`/`pCBSSN`; data mínima de 2027; nenhum exemplo em `docs/` | F4 |
 | `[GAP]` | DANFSe: nenhum XML de exemplo; WASM sem página pronta; sem instruções para Windows | F5 |
 | `[INCONSISTÊNCIA NA DOC]` | Header `Authorization` ausente na tabela de créditos, pagamentos e recolhimentos | F1 |
-| `[INCONSISTÊNCIA NA DOC]` | CNPJ com 8 ou 14 dígitos nos DARFs | F1 |
+| `[INCONSISTÊNCIA NA DOC]` | CNPJ nos DARFs: corrigido em 11/12/2026 (8 dígitos); resta um exemplo do `/pcont` com 14 | F1 |
 | `[INCONSISTÊNCIA NA DOC]` | Tabela de `cdRetorno` do PCONT copiada do RAD | F1 |
 | `[DIVERGÊNCIA]` | Simples: `docs/exemplos.md` descreve a API do regime geral; porta 8082 (não 8080); nome do JAR; origem do Flyway | F4 |
 | `[DIVERGÊNCIA]` | Regime geral: ADR diz 422 para dados inválidos, o código dá 400; links `type` dos erros sem porta | F3 |

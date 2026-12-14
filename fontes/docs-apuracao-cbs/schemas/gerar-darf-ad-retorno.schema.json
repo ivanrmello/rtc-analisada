@@ -14,8 +14,12 @@
     "retornoSucesso": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["cdRetorno", "darf", "informacoesPagamento"],
+      "required": ["tiqueteSolicitacao", "cdRetorno"],
       "properties": {
+        "tiqueteSolicitacao": {
+          "type": "string",
+          "minLength": 1
+        },
         "cdRetorno": {
           "type": "string",
           "const": "DARF_GERADO"
@@ -61,8 +65,12 @@
     "retornoErro": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["cdRetorno", "mensagem"],
+      "required": ["tiqueteSolicitacao", "cdRetorno", "mensagem"],
       "properties": {
+        "tiqueteSolicitacao": {
+          "type": "string",
+          "minLength": 1
+        },
         "cdRetorno": {
           "type": "string",
           "enum": [

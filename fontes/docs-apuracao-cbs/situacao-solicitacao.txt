@@ -38,6 +38,14 @@ Permite consultar a situação do processamento da solicitação realizada por m
        | 1.2
        | Alteração no payload de retorno
 
+       | 27/11/2026
+       | 1.3
+       | Incluir erros retornados da API Gerar DARF para Pagamento de CBS e Gerar documento de arrecadação para recolhimento de CBS
+
+       | 11/12/2026
+       | 1.4
+       | Inclusão da URL de Produção Restrita (seção 4).
+
 ## 3. Regras de retorno
 
 - O endpoint retorna a situação atual da solicitação associada ao tiqueteSolicitacao.
@@ -46,9 +54,17 @@ Permite consultar a situação do processamento da solicitação realizada por m
 
 ## 4. Endpoint da api
 
-- URL de Produção:
+- 
+
+URL de Produção:
 
 - https://api.receitafederal.gov.br/apuracao-cbs/v2/situacao/{tiqueteSolicitacao}
+
+- 
+
+URL de Produção Restrita:
+
+- https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/situacao/{tiqueteSolicitacao}
 
 ### 4.1 Campos de entrada
 
@@ -68,7 +84,11 @@ Permite consultar a situação do processamento da solicitação realizada por m
 
        | Authorization
        | String
-       | Bearer <token de acesso>
+       | Obrigatório. Bearer <token de acesso>, informado na requisição. | 
+
+       | Accept
+       | String
+       | application/json
 
 ### 4.3 Método e exemplo de requisição
 
@@ -125,4 +145,68 @@ Erro (HTTP 400/401/404/500):
   "codigoErro": "ERRO_INTERNO",
   "mensagemErro": "Ocorreu um erro interno ao processar a solicitacao."
 }
+
+Erros específicos da API Gerar DARF para Pagamento de CBS como Contribuinte (HTTP 400/401/404/500):
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "DEBITOS_NAO_ENCONTRADOS",
+ "mensagemErro": "nenhum débito encontrado para o período de apuração"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "PA_SEM_SALDO_DEVEDOR",
+ "mensagemErro": "período de apuração sem saldo devedor"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "VALOR_PARCIAL_SUPERIOR_TOTAL",
+ "mensagemErro": "valor parcial superior ao total devido no período de apuração"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "PCONT_RECUSADO",
+ "mensagemErro": "emissão PCONT recusada"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "PCONT_EXPIRADO",
+ "mensagemErro": "solicitação de emissão PCONT expirada"
+}
+
+Erros específicos da API Gerar documento de arrecadação para recolhimento de CBS na condição de adquirente (RAD) (HTTP 400/401/404/500):
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "DFE_NAO_ENCONTRADO",
+ "mensagemErro": "documento fiscal não encontrado"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "DFE_SEM_VALOR_PARA_PAGAMENTO",
+ "mensagemErro": "documento fiscal sem valor para pagamento"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "CNPJ_NAO_ADQUIRENTE",
+ "mensagemErro": "CNPJ não é o adquirente do documento fiscal"
+}
+
+{
+ "situacao": "ERRO",
+ "codigoErro": "VALOR_PARCIAL_SUPERIOR_DFE",
+ "mensagemErro": "Dados inválidos. Valor parcial superior ao documento fiscal.",
+ "dadosInvalidos": {
+   "chaveDFE[1]": "12345678901234567890123456789012345678901234",
+   "chaveDFE[2]": "22345678901234567890123456789012345678901234"
+ }
+}
+
+A mensagem informa que há valores parciais superiores ao valor elegível do documento fiscal. dadosInvalidos identifica cada chave DF-e inválida, usando índices iniciados em zero.
 

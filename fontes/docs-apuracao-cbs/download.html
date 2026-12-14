@@ -35,6 +35,11 @@
       <td style="border:1px solid #cbd5e1; padding:6px;">1.0</td>
       <td style="border:1px solid #cbd5e1; padding:6px;">Versão inicial</td>
     </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">11/12/2026</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">1.1</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">Inclusão da URL de Produção Restrita (seção 4).</td>
+    </tr>
   </tbody>
 </table>
 <h2>3. Regras de retorno</h2>
@@ -45,9 +50,16 @@
 </ul>
 <h2>4. Endpoint da api</h2>
 <ul>
-<li><strong>URL de Produção:</strong>
+<li>
+<p><strong>URL de Produção:</strong></p>
 <ul>
 <li><code>https://api.receitafederal.gov.br/apuracao-cbs/v2/download/{tiqueteSolicitacao}</code></li>
+</ul>
+</li>
+<li>
+<p><strong>URL de Produção Restrita:</strong></p>
+<ul>
+<li><code>https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/download/{tiqueteSolicitacao}</code></li>
 </ul>
 </li>
 </ul>
@@ -81,7 +93,7 @@
     <tr>
       <td style="border:1px solid #cbd5e1; padding:6px;">Authorization</td>
       <td style="border:1px solid #cbd5e1; padding:6px;">String</td>
-      <td style="border:1px solid #cbd5e1; padding:6px;"><code>Bearer &lt;token de acesso&gt;</code></td>
+      <td style="border:1px solid #cbd5e1; padding:6px;"><strong>Obrigatório</strong>. <code>Bearer &lt;token de acesso&gt;</code>, informado na requisição.<td>
     </tr>
     <tr>
       <td style="border:1px solid #cbd5e1; padding:6px;">Accept</td>

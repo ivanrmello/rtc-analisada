@@ -74,7 +74,7 @@ A API resolve o lado fiscal. O lado comercial, não.
 
 | Guichê | Para quê | Modo | Cota |
 |---|---|---|---|
-| `POST /rad/{cnpj}` | **Gerar o DARF** do RAD, por chave de nota | síncrono (responde na hora) | `[GAP NA DOCUMENTAÇÃO]` não informada |
+| `POST /rad/{cnpj8}` | **Gerar o DARF** do RAD, para 1 a 99 notas | assíncrono desde 11/12/2026 (tíquete, situação, download, igual ao capítulo 5) | **não conta** na cota |
 | `POST /recolhimentos/{cnpj8}` | Você, comprador: ver **os RAD que você pagou** | assíncrono (igual ao capítulo 5) | 4 por dia |
 | `POST /pagamentos/{cnpj8}` | O fornecedor: ver **quem pagou por ele**, inclusive os RAD (`tipo` 1) | assíncrono | 4 por dia |
 
@@ -82,13 +82,15 @@ E o resultado final aparece no guichê de **créditos** (`/creditos`): é onde v
 
 Todos usam a mesma credencial e o mesmo token do capítulo 4.
 
+> 🧪 **Para ensaiar sem efeito real:** desde 11/12/2026 existe a **produção restrita**, o ambiente de testes da Receita (`https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`). No cookbook, use `RTC_MODO=real` e `RTC_AMBIENTE=restrita`. A documentação ainda não diz se a credencial é a mesma da produção.
+
 ## 6.6 Passo a passo da rotina
 
 ```
 1. A nota de compra chega       → separe a CHAVE (44 dígitos) e confira que o destinatário é o seu CNPJ
 2. Veja se o crédito está preso → arquivo de créditos: a nota tem valor em "aApropriar"?
 3. Decida                       → RAD total ou parcial? (6.2 e 6.4)
-4. Gere o DARF                  POST /rad/{cnpj}  com a chave da nota
+4. Gere o DARF                  POST /rad/{cnpj8}  com a(s) chave(s) → tíquete → situação → download
 5. Pague o DARF                 → PIX ou código de barras, até "dataMaximaPagamento"
 6. Pague o fornecedor           → o preço combinado, sem a CBS recolhida (6.4)
 7. Confirme                     POST /recolhimentos/{cnpj8}  → o DARF aparece com a chave da nota
@@ -97,31 +99,37 @@ Todos usam a mesma credencial e o mesmo token do capítulo 4.
 
 **Passo 2, em detalhe.** No arquivo de créditos, `aApropriar` é a parte do crédito que **ainda não está disponível** (documentação oficial de créditos, seção 5). Uma nota com `aApropriar` acima de zero é uma candidata natural ao RAD. Isso é uma leitura das regras, não uma instrução da Receita.
 
-**Passo 4, em detalhe.** O DARF só é gerado para nota **encontrada e ainda não extinta** (definição de `DARF_GERADO`). Se o fornecedor já pagou, não há o que recolher.
+**Passo 4, em detalhe.** O DARF só é gerado para nota **encontrada e com valor a pagar**. Se o fornecedor já pagou, a situação do pedido volta com `DFE_SEM_VALOR_PARA_PAGAMENTO`: não há o que recolher.
 
 **Passo 7.** Lembre a regra do capítulo 5: o arquivo traz só o que mudou desde a última consulta concluída, no máximo **8 dias**. Se a rotina diária (receita 04) já consulta com a mesma credencial, ela "consome" essa janela.
 
 ## 6.7 O pedido e a resposta do DARF
 
-O pedido é uma **lista**: um item por nota.
+Desde 11/12/2026, o pedido é **um DARF para uma lista de notas** (documentação oficial de `gerar-darf-ad`, versão 1.1):
 
 ```json
-[
-  { "chaveDFE": "35260912345678000123550010000000011000000012", "opcaoPagamento": "PAGAMENTO_TOTAL" },
-  { "chaveDFE": "35260912345678000123550010000000011000000011", "opcaoPagamento": "PAGAMENTO_PARCIAL", "valorDarfParcial": 500.00 }
-]
+{
+  "urlRetorno": "",
+  "chaveDFE": ["35250905062033000260550018643570591375693811", "35250905062033000260550018643570591375655555"],
+  "opcaoPagamento": "PAGAMENTO_PARCIAL",
+  "valorDarfParcial": [10.00, 1000.00]
+}
 ```
 
 | Campo | O que pôr |
 |---|---|
-| `chaveDFE` | a chave da nota de compra |
-| `opcaoPagamento` | `PAGAMENTO_TOTAL` (todo o débito ainda aberto da nota) ou `PAGAMENTO_PARCIAL` |
-| `valorDarfParcial` | só no parcial; não pode passar do valor da nota (senão: `VALOR_PARCIAL_SUPERIOR_DFE`) |
+| `urlRetorno` | `""` se você não tem webhook (o normal no escritório) |
+| `chaveDFE` | a lista de chaves (44 dígitos) das notas de compra: **de 1 a 99**, sem repetir |
+| `opcaoPagamento` | `PAGAMENTO_TOTAL` (todo o débito ainda aberto de cada nota) ou `PAGAMENTO_PARCIAL` |
+| `valorDarfParcial` | só no parcial: **um valor por nota, na mesma ordem das chaves**; nenhum pode passar do valor da nota |
 
-Resposta de sucesso (exemplo oficial):
+> ⚠️ **Mínimo de R$ 10,00.** A soma dos valores principais do DARF precisa ser de pelo menos R$ 10,00, no total ou no parcial. Valores individuais podem ser menores. Para notas pequenas, junte várias no mesmo DARF.
+
+A resposta do pedido é um **tíquete**, como no capítulo 5. Quando a situação fica `CONCLUIDA`, o arquivo baixado traz o DARF (exemplo oficial):
 
 ```json
 {
+  "tiqueteSolicitacao": "48d88a3c-…",
   "cdRetorno": "DARF_GERADO",
   "darf": {
     "chavePIX": "1111…",
@@ -136,13 +144,15 @@ Resposta de sucesso (exemplo oficial):
 }
 ```
 
-| `cdRetorno` | Em português claro |
-|---|---|
-| `DARF_GERADO` | Pronto. Pague até `dataMaximaPagamento` |
-| `DFE_NAO_ENCONTRADO` | Nota não encontrada ou não ligada ao seu CNPJ |
-| `CNPJ_NAO_ADQUIRENTE` | Seu CNPJ não é o comprador dessa nota |
-| `VALOR_PARCIAL_SUPERIOR_DFE` | O valor parcial passa do valor da nota |
-| `DADOS_DE_ENTRADA_INVALIDOS` | Algum campo errado; veja a lista `dadosInvalidos` |
+| Onde aparece | Código | Em português claro |
+|---|---|---|
+| arquivo baixado | `DARF_GERADO` | Pronto. Pague até `dataMaximaPagamento` |
+| resposta do pedido (HTTP 400) | `DADOS_DE_ENTRADA_INVALIDOS` | Pedido mal montado: chave repetida, ou número de valores diferente do número de notas. Veja `dadosInvalidos` |
+| situação | `DFE_NAO_ENCONTRADO` | Nota não encontrada |
+| situação | `DFE_SEM_VALOR_PARA_PAGAMENTO` | A nota não tem valor a pagar (o fornecedor já pagou, por exemplo) |
+| situação | `CNPJ_NAO_ADQUIRENTE` | Seu CNPJ não é o comprador dessa nota |
+| situação | `VALOR_PARCIAL_SUPERIOR_DFE` | Algum valor parcial passa do valor da nota |
+| situação | `DADOS_PAGAMENTO_RAD_INVALIDOS` | A soma do DARF ficou abaixo de R$ 10,00 |
 
 ## 6.7.1 Fazendo pela receita 09 do cookbook
 
@@ -158,7 +168,7 @@ Lista as notas com crédito **a apropriar** e grava `saida\rad_candidatas.csv`. 
 python receitas\09-rad-recolhimento-adquirente\rad.py gerar 35260898765432000199550010000001231234567890
 ```
 
-⚠️ Em modo real, **gera um DARF de verdade** para uma nota só. Para confirmar, você digita os 6 últimos dígitos da chave. Para pagamento parcial, acrescente o valor no fim (ex.: `500,00`). O DARF fica guardado em `saida\rad\`, e a receita **se recusa a gerar outro para a mesma nota**.
+⚠️ Em modo real, **gera um DARF de verdade**. Pode ser para uma nota ou para várias de uma vez (`gerar CHAVE1 CHAVE2 ...`, até 99). Para pagamento parcial, use `CHAVE:VALOR` em cada nota, ou `gerar CHAVE 500,00` para uma nota só. Para confirmar, você digita os 6 últimos dígitos da chave (uma nota) ou a quantidade de notas. Cada nota fica registrada em `saida\rad\`, e a receita **se recusa a gerar outro DARF para uma nota já registrada**.
 
 ```powershell
 python receitas\09-rad-recolhimento-adquirente\rad.py conferir
@@ -203,12 +213,12 @@ O cookbook já sabe transformar esse arquivo em planilha: a função `planilha.l
 
 | Armadilha | Detalhe |
 |---|---|
-| **Gerar o DARF é um ato real** | Emite documento de arrecadação com PIX e código de barras. Não existe ambiente de testes |
+| **Gerar o DARF é um ato real** | Emite documento de arrecadação com PIX e código de barras. Para ensaiar, use a produção restrita (6.5) |
 | **Chamar duas vezes** | `[GAP NA DOCUMENTAÇÃO]` A doc não diz se gera dois DARFs. Guarde o DARF gerado e não repita o pedido |
-| **Vários itens, um DARF?** | `[GAP NA DOCUMENTAÇÃO]` O pedido aceita uma lista de notas, mas o exemplo de resposta mostra um único DARF. A doc não diz se é um DARF por nota ou um para todas. Comece com **uma nota por pedido** |
+| **Vários itens, um DARF** | Resolvido em 11/12/2026: a lista de 1 a 99 notas gera **um** DARF. A soma precisa ser de pelo menos R$ 10,00 |
 | **Multa e juros no DARF** | `[GAP NA DOCUMENTAÇÃO]` A resposta do `/rad` só lista principal e total, mas o arquivo de recolhimentos traz multa e juros. Confira o `valorDarfTotal` antes de pagar |
-| **CNPJ com 8 ou 14 dígitos** | `[INCONSISTÊNCIA NA DOC]` A tabela pede 14 dígitos; o exemplo usa 8. Os guichês assíncronos usam sempre 8 |
-| **Devolução e cancelamento** | Nos arquivos de créditos e débitos aparecem origens próprias do RAD: `21` = devolução por RAD, `31` = cancelamento de RAD, `53` = devolução por perecimento no transporte CIF por RAD. A doc não explica o efeito de cada uma no dinheiro pago |
+| **CNPJ** | Resolvido em 11/12/2026: todos os guichês, inclusive o `/rad`, usam o CNPJ base de 8 dígitos |
+| **Devolução e cancelamento** | Nos arquivos de débitos aparecem origens próprias do RAD: `21` = devolução por RAD, `24` = devolução por recusa total por RAD, `31` = cancelamento de RAD, `53` = devolução por perecimento no transporte CIF por RAD (tabela de domínio, seção 5.1 de débitos, 11/12/2026). A doc não explica o efeito de cada uma no dinheiro pago |
 | **Mesma credencial no ERP** | A consulta de recolhimentos tem a mesma janela incremental do capítulo 5: quem consulta primeiro "leva" os registros |
 
 ## 6.10 Checklist do escritório
@@ -228,6 +238,6 @@ Nada disto está nas fontes oficiais lidas para este guia. Vale acompanhar:
 - Se o RAD vale para compras de fornecedores do **Simples Nacional** e como o valor recolhido aparece para eles. (Há relatos não oficiais de que sim; não confirmado.)
 - O equivalente do RAD para o IBS.
 
-> **Fontes deste capítulo:** LC 214/2025 (arts. 27, 33, 36, 47, 48 e 49), texto do Planalto lido em 08/12/2026; documentação da Apuração Assistida (páginas `gerar-darf-ad`, `recolhimentos`, `pagamentos` e `credito`, cópia em [../fontes/docs-apuracao-cbs/](../fontes/docs-apuracao-cbs/)); nota do Ministério da Fazenda "Receita Federal disponibiliza API para emissão do Recolhimento como Adquirente (RAD)", de 17/11/2026.
+> **Fontes deste capítulo:** LC 214/2025 (arts. 27, 33, 36, 47, 48 e 49), texto do Planalto lido em 08/12/2026; documentação da Apuração Assistida (páginas `gerar-darf-ad`, `recolhimentos`, `pagamentos`, `credito`, `debito` e `situacao-solicitacao`, versões de 11/12/2026, cópia em [../fontes/docs-apuracao-cbs/](../fontes/docs-apuracao-cbs/)); notícia da Receita "Liberadas novas APIs para Apuração de CBS", de 11/12/2026; nota do Ministério da Fazenda "Receita Federal disponibiliza API para emissão do Recolhimento como Adquirente (RAD)", de 17/11/2026.
 
 ➡️ **Quando der erro:** [7. Erros em português claro](07-erros-em-portugues.md)
