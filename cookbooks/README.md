@@ -78,7 +78,8 @@ Desde 11/12/2026, a Receita oferece um ambiente de testes para as APIs da Apura�
 - **O que faz:**
   - consulta débitos, créditos, pagamentos e recolhimentos (1 pedido de cada);
   - guarda os arquivos em `saida\historico\<cnpj>\`;
-  - remonta `saida\livro_<api>_<cnpj>.csv` com a versão mais recente de cada documento.
+  - remonta `saida\livro_<api>_<cnpj>.csv` com a versão mais recente de cada documento;
+  - nos ensaios, usa pastas e livros próprios, que nunca se misturam com os dados reais: `saida\historico-demo\` e `livro_..._demo.csv` em demonstração, `saida\historico-restrita\` e `livro_..._restrita.csv` na produção restrita.
 - **Rodar:** `python receitas\04-rotina-diaria-livro-cbs\rotina.py` (pergunta antes de gastar cota).
 - **Só remontar o livro** (sem gastar cota): acrescente `--so-livro`.
 - **Agendar todo dia útil às 7h** (Agendador de Tarefas do Windows). Ajuste o caminho; o `--sim` pula a pergunta de confirmação:
@@ -137,4 +138,4 @@ schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:00 /TN "Livro CBS" /TR
   - `python receitas\09-rad-recolhimento-adquirente\rad.py conferir`: gasta 1 pedido de recolhimentos, mostra os RAD já processados (com multa e juros, se houver) e quais DARFs gerados aqui ainda não aparecem. Grava `saida\rad_recolhimentos.csv`.
 - **Endpoints (desde 11/12/2026):** `POST /apuracao-cbs/v2/rad/{cnpj8}` com `{"urlRetorno": "", "chaveDFE": ["44 dígitos", ...], "opcaoPagamento": "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL", "valorDarfParcial": [500.00, ...]}`, que é **assíncrono** (tíquete, situação, download) e **não gasta cota**; `POST /recolhimentos/{cnpj8}`; `POST /creditos/{cnpj8}`.
 - **Para testar sem efeito real:** `RTC_MODO=real` e `RTC_AMBIENTE=restrita` (produção restrita).
-- Compartilha a pasta `saida\historico\` com a receita 04: o que uma consulta guarda, a outra aproveita.
+- Compartilha a pasta de histórico com a receita 04: o que uma consulta guarda, a outra aproveita. Cada modo tem a sua (`historico`, `historico-demo`, `historico-restrita`), então um ensaio nunca vira "candidata" real.

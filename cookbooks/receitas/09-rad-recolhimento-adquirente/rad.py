@@ -64,8 +64,11 @@ def cnpj_do_env() -> str:
 
 
 def pasta_historico() -> Path:
-    """A mesma pasta da receita 04: o que uma consulta guarda, a outra aproveita."""
-    return RAIZ / "saida" / "historico" / apuracao.cnpj_base(cnpj_do_env() or "12345678")
+    """A mesma pasta da receita 04: o que uma consulta guarda, a outra aproveita.
+
+    Separada por modo e ambiente (demo, restrita, produção): um ensaio nunca é lido como dado real.
+    """
+    return apuracao.pasta_historico(cnpj_do_env() or "12345678")
 
 
 def pasta_registro() -> Path:

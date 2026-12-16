@@ -10,9 +10,11 @@ O QUE FAZ
   1. Consulta débitos, créditos, pagamentos e recolhimentos (1 pedido de cada por dia,
      o limite é 4 por API; F1/faq 12).
   2. Guarda o arquivo bruto de cada consulta em saida/historico/<cnpj>/.
+     Em demonstração vai para saida/historico-demo/<cnpj>/ e na produção restrita para
+     saida/historico-restrita/<cnpj>/, para os ensaios não se misturarem com os dados reais.
   3. Remonta o livro a partir de TODOS os arquivos brutos: para cada documento,
      vale a versão com o campo `atualizacao` mais recente.
-  4. Grava saida/livro_<api>_<cnpj>.csv.
+  4. Grava saida/livro_<api>_<cnpj>.csv (com _demo ou _restrita no nome, nos ensaios).
 
 Rodar uma vez:     python receitas/04-rotina-diaria-livro-cbs/rotina.py
 Só remontar livro: python receitas/04-rotina-diaria-livro-cbs/rotina.py --so-livro
@@ -61,7 +63,10 @@ def montar_livro(api: str, pasta: Path) -> list[dict]:
 def main() -> None:
     cnpj = os.getenv("CNPJ", "12345678")
     base = apuracao.cnpj_base(cnpj)
-    pasta = RAIZ / "saida" / "historico" / base
+    # demo e produção restrita têm histórico e livro próprios: nunca se misturam com os dados reais.
+    pasta = apuracao.pasta_historico(cnpj)
+    sufixo = ("_demo" if apuracao.modo_demo()
+              else "_restrita" if apuracao.ambiente() == "restrita" else "")
     so_livro = "--so-livro" in sys.argv
 
     if not so_livro:
@@ -79,7 +84,7 @@ def main() -> None:
     print("\nRemontando o livro a partir de todo o histórico...")
     for api in CONVERSORES:
         linhas = montar_livro(api, pasta)
-        destino = RAIZ / "saida" / f"livro_{api}_{base}.csv"
+        destino = RAIZ / "saida" / f"livro_{api}_{base}{sufixo}.csv"
         planilha.salvar_csv(linhas, destino)
         print(f"  {api:<14} {len(linhas):>5} registros -> {destino.name}")
 
