@@ -7,31 +7,45 @@
 3. **Simples Nacional e DANFSe:** a API dessas duas ferramentas só está disponível instalando.
 4. **Swagger que funciona:** o "Try it out" funciona localmente.
 
-> ℹ️ Estes passos vêm do README oficial, corrigidos com o que encontramos no código (as notas estão em `analise/`). **Eles não foram executados durante esta análise**; se algo diferir na sua máquina, a fonte manda.
+> ℹ️ Estes passos vêm do README oficial, corrigidos com o que encontramos no código (as notas estão em `analise/`). **Executados em 16/12/2026** no Windows 11, com regime regular 1.7.3, Simples Nacional 1.0.2 e gerador de DANFSe 1.0.0. As ferramentas mudam com frequência; se algo diferir na sua máquina, o README oficial manda.
 
 **Tempo:** 40 a 60 minutos na primeira vez (o computador baixa bastante coisa).
 **Precisa de:** internet, uns 2 GB livres e permissão para instalar programas.
 
 ---
 
-## 3.1 Pré-requisito: Java 21 (JDK)
+## 3.1 Pré-requisito: Java 25 (JDK)
 
 As calculadoras são escritas em Java. O "JDK" é o motor que roda o programa.
 
-1. Instale um JDK 21. Por exemplo, o **Eclipse Temurin 21** (https://adoptium.net), opção *Windows x64 .msi*.
+> ⚠️ **Precisa ser o Java 25 ou superior.** Desde as versões 1.7.3 (regime regular) e 1.0.2 (Simples Nacional), os dois projetos exigem Java 25 (`pom.xml`, `<java.version>25</java.version>`; README oficial: "Java 25 ou superior"). Com o Java 21, a calculadora para ao ligar com o erro `release version 25 not supported`. Curiosidade: o banco de regras (Flyway) ainda gera com o 21; quem falha é a compilação.
+
+1. Instale um JDK 25. Por exemplo, o **Eclipse Temurin 25** (https://adoptium.net), opção *Windows x64 .msi*.
    - No instalador, **ative "Set JAVA_HOME variable"**.
    - O script oficial (`mvnw.cmd`) para com o erro `JAVA_HOME not found` se essa variável não existir, e o README oficial não avisa isso.
-2. Feche e reabra o PowerShell e confira:
+   - Atalho: o instalador do próprio Windows faz tudo com um comando (pode pedir confirmação de administrador):
 
-```powershell
-java -version
-```
+     ```powershell
+     winget install --id EclipseAdoptium.Temurin.25.JDK -e
+     ```
+
+2. Feche e reabra o PowerShell e confira:
 
 ```powershell
 echo $env:JAVA_HOME
 ```
 
-O primeiro comando deve mostrar a versão 21; o segundo, uma pasta.
+```powershell
+& "$env:JAVA_HOME\bin\java" -version
+```
+
+O primeiro deve mostrar uma pasta do JDK 25; o segundo, a versão 25.
+
+> 💡 **Já tinha outro Java instalado?** Pode deixar. O `java -version` "puro" às vezes continua mostrando a versão antiga, porque o Windows acha primeiro outro Java no PATH. Não tem problema: o `mvnw.cmd` usa o Java que está no `JAVA_HOME`. O que importa é o `JAVA_HOME` apontar para o JDK 25. Se precisar ajustar só para o seu usuário:
+>
+> ```powershell
+> [Environment]::SetEnvironmentVariable('JAVA_HOME', 'C:\caminho\do\jdk-25', 'User')
+> ```
 
 Você também precisa do **Git** (https://git-scm.com/download/win): o Simples Nacional precisa de arquivos de outro repositório.
 
