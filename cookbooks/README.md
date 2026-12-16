@@ -6,6 +6,8 @@ Receitas em Python, comentadas em português, para escritórios contábeis. A pr
 cookbooks/
 ├── .env.example          modelo do cofre de senhas (copie para .env)
 ├── requirements.txt      requests + python-dotenv
+├── notebook-live.ipynb   todas as etapas do guia num notebook só (para apresentar)
+├── requirements-notebook.txt  o que instalar para abrir o notebook
 ├── rtc_client/           código compartilhado (as receitas usam)
 │   ├── apuracao.py       Apuração Assistida: token com cache, fluxo assíncrono, DARF
 │   ├── calculadora.py    Calculadoras RTC (piloto público ou instalação local)
@@ -24,6 +26,36 @@ Com `RTC_MODO=demo` no `.env` (o padrão), as receitas da Apuração Assistida *
 Desde 11/12/2026, a Receita oferece um ambiente de testes para as APIs da Apuração Assistida, a "produção restrita" (`https://api.receitafederal.gov.br/prr-apuracao-cbs/v2`). Para usar, coloque `RTC_MODO=real` e `RTC_AMBIENTE=restrita` no `.env`.
 
 > `[GAP NA DOCUMENTAÇÃO]` A documentação não diz se a produção restrita usa a mesma credencial e o mesmo servidor de token da produção, nem se traz dados reais ou fictícios. As receitas usam a mesma credencial, com o token guardado em cache separado por ambiente.
+
+## Notebook da live: o guia inteiro numa tela só
+
+[`notebook-live.ipynb`](notebook-live.ipynb) percorre as etapas do guia, do `load_dotenv` ao DARF, mostrando em cada célula **o pedido** (método, endereço, corpo) e **o retorno** (JSON e tabela). Foi feito para apresentar ao vivo.
+
+| Seção | O que mostra |
+|---|---|
+| 1 | carregar o `.env` (sem exibir segredos), painel de segurança, funções de apoio |
+| 2 | calculadora: GETs de tabelas, POST de cálculo, lote com erros por item, piloto × local |
+| 3 | Simples Nacional (8082) e DANFSe (8090) instalados no computador |
+| 4 | Apuração Assistida: token, débitos nos 4 passos, créditos, pagamentos, recolhimentos, livro |
+| 5 | RAD e PCONT: candidatas, montar e gerar DARF, conferir |
+| 6 | tradutor de erros, com a simulação do 503 |
+| 7 | contador de pedidos reais e checklist da live |
+
+**Segurança:** o painel da seção 1.3 começa com `PERMITIR_CONSULTAS_REAIS = False` e `PERMITIR_DARF_REAL = False`. Em modo real, as células travadas mostram o exemplo oficial no lugar e não gastam cota. Com `MASCARAR = True`, CNPJ, chaves de nota, token e `client_id` nunca aparecem inteiros na tela.
+
+**Para abrir** (dentro de `cookbooks`, com a `.venv` ativada):
+
+```powershell
+pip install -r requirements-notebook.txt
+```
+
+```powershell
+jupyter lab notebook-live.ipynb
+```
+
+O VS Code também abre o notebook: escolha o Python da `.venv` como kernel.
+
+> Testado em 16/12/2026 em modo demo, do início ao fim: piloto público, calculadoras locais 8080 e 8082 e DANFSe 8090. Nenhum pedido foi enviado à Apuração Assistida.
 
 ## As receitas
 
