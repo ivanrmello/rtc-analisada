@@ -74,4 +74,5 @@ https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/o
 | `ModuleNotFoundError: requests` | caixinha `.venv` não ativada | `.\.venv\Scripts\Activate.ps1` |
 | `Não consegui falar com http://localhost:...` | a calculadora local não está ligada | ligar (capítulo 3) ou voltar o `.env` para o piloto |
 | `JAVA_HOME not found` | Java sem a variável | reinstalar o Temurin marcando "Set JAVA_HOME" |
+| `release version 25 not supported` | o `JAVA_HOME` aponta para um Java mais antigo que o 25 | instalar o JDK 25 e apontar o `JAVA_HOME` para ele ([capítulo 3.1](03-calculadoras-no-computador.md)) |
 | `Preencha RECEITA_CLIENT_ID…` | `.env` sem credencial | capítulo 4 |

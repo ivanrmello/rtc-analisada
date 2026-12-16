@@ -25,7 +25,7 @@
 | [0. Glossário sem medo](00-glossario.md) | entender as 12 palavras que aparecem em tudo | 10 min | nada |
 | [1. Primeiro cálculo sem instalar nada](01-primeiro-calculo-sem-instalar.md) | fazer uma consulta e um cálculo de verdade pelo navegador | 15 min | nada |
 | [2. Preparar o computador (Python)](02-preparar-o-computador.md) | rodar as receitas prontas do cookbook | 20 min | Python |
-| [3. Calculadoras no seu computador](03-calculadoras-no-computador.md) | ter a calculadora rodando localmente (dados de cliente não saem da máquina) | 40–60 min | Java 21 |
+| [3. Calculadoras no seu computador](03-calculadoras-no-computador.md) | ter a calculadora rodando localmente (dados de cliente não saem da máquina) | 40–60 min | Java 25 |
 | [4. Credencial e token da Apuração Assistida](04-credencial-e-token.md) | gerar o `client_id`/`client_secret` e entender o token | 20 min + burocracia | nada |
 | [5. Primeira consulta de débitos de CBS](05-primeira-consulta-de-debitos.md) | baixar e ler o arquivo de débitos do cliente | 15 min + espera da Receita | Python |
 | [6. Recolhimento pelo adquirente (RAD)](06-recolhimento-pelo-adquirente.md) | pagar a CBS da nota do fornecedor para garantir o crédito, e conferir que deu certo | 30 min | Python (para a receita 09) |
