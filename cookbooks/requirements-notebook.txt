@@ -1,0 +1,4 @@
+# Só para abrir o notebook-live.ipynb. As receitas continuam precisando apenas de requirements.txt.
+-r requirements.txt
+jupyterlab>=4.0
+ipykernel>=6.0
