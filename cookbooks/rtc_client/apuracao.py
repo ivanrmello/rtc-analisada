@@ -63,7 +63,13 @@ EXPLICACAO_HTTP = {
     404: "Não encontrado. No download, costuma significar que o arquivo ainda não está pronto ou já expirou (48 h).",
     429: "Limite atingido. Lembre: 4 pedidos por API por dia (DARF não conta) e 2 tokens por hora.",
     500: "Erro do lado da Receita. Tente de novo mais tarde.",
+    # Não documentado: observado na produção restrita em 16/12/2026 (consulta e DARF), com token válido.
+    503: "Serviço da Receita fora do ar no momento (não é erro seu nem da credencial). "
+         "Espere e tente mais tarde; para ensaiar, use RTC_MODO=demo. "
+         "A documentação não diz se este pedido conta na cota.",
 }
+# Qualquer outro 5xx não listado acima recebe esta explicação.
+EXPLICACAO_5XX = "Problema do lado da Receita. Tente de novo mais tarde; se persistir, guarde o horário."
 
 # Erros que a consulta de situação devolve para as APIs de DARF (F1/situacao-solicitacao §4.5, v1.3).
 EXPLICACAO_SITUACAO = {
@@ -109,7 +115,7 @@ def _levantar_erro(resp: requests.Response) -> None:
         corpo = {}
     codigo = corpo.get("codigoErro") or corpo.get("cdRetorno") or ""
     mensagem = corpo.get("mensagemErro") or corpo.get("mensagem") or resp.text[:200]
-    dica = EXPLICACAO_HTTP.get(resp.status_code, "")
+    dica = EXPLICACAO_HTTP.get(resp.status_code) or (EXPLICACAO_5XX if resp.status_code >= 500 else "")
     detalhes = f"\n  Detalhes: {corpo['dadosInvalidos']}" if corpo.get("dadosInvalidos") else ""
     raise ErroReceita(f"HTTP {resp.status_code} {codigo}: {mensagem}{detalhes}\n  O que isso quer dizer: {dica}")
 
