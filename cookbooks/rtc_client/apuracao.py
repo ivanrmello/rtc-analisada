@@ -182,6 +182,25 @@ def cnpj_base(cnpj: str) -> str:
     return digitos[:8]
 
 
+def pasta_historico(cnpj: str) -> Path:
+    """Pasta do histórico de consultas (receitas 04 e 09), separada por modo e ambiente.
+
+      demo      -> saida/historico-demo/<cnpj8>/      (exemplos oficiais, nunca dados do cliente)
+      restrita  -> saida/historico-restrita/<cnpj8>/  (ambiente de testes da Receita)
+      producao  -> saida/historico/<cnpj8>/           (dados reais; caminho de sempre)
+
+    Assim um ensaio em demo ou na produção restrita nunca se mistura com o histórico real:
+    a receita 09 usa o histórico para não gastar cota, e leria exemplos como se fossem do cliente.
+    """
+    if modo_demo():
+        nome = "historico-demo"
+    elif ambiente() == "restrita":
+        nome = "historico-restrita"
+    else:
+        nome = "historico"
+    return RAIZ / "saida" / nome / cnpj_base(cnpj)
+
+
 def abrir_solicitacao(api: str, cnpj: str, corpo_extra: dict | list | None = None, url_retorno: str = "") -> dict:
     """Abre um pedido e devolve {"tiqueteSolicitacao": ..., "tEASegundos": ...}.
 
