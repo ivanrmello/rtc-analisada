@@ -15,6 +15,7 @@ Só aparecem aqui erros **documentados nas fontes oficiais** ou **observados no 
 | **422** | (Calculadoras) Regra de negócio violada na operação inteira | Leia a lista `errors` |
 | **429** | **"Calma!"**: limite estourado (4 pedidos/dia por API de consulta, 2 tokens/hora; gerar DARF não conta) | Espere; a cota de pedidos zera à meia-noite |
 | **500** | **Problema do lado da Receita** | Tente mais tarde; se persistir, guarde o horário e o tíquete |
+| **503** | **"Fechado para balanço"**: o portão de entrada da Receita respondeu, mas o serviço por trás dele está fora do ar (`No server is available to handle this request`). **Não documentado**; observado na produção restrita da Apuração Assistida em 16/12/2026, tanto em consulta quanto em geração de DARF, com o token funcionando | Não é erro seu nem da credencial. Não insista seguidamente: espere e tente mais tarde. Para ensaiar enquanto isso, use `RTC_MODO=demo`. `[GAP NA DOCUMENTAÇÃO]` A Receita não diz se um pedido recusado com 503 conta na cota de 4 por dia |
 
 ## 7.2 Apuração Assistida da CBS
 
